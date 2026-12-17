@@ -78,7 +78,7 @@ jobs:
           $lib = "$env:RUNNER_TEMP\testlib"; $shots = "$env:RUNNER_TEMP\shots"
           New-Item -ItemType Directory -Force "$lib\data\meta","$lib\data\lyrics","$lib\data\analysis","$lib\data\user","$lib\Songs\01 - Test Song\artwork",$shots | Out-Null
           & vendor\ffmpeg.exe -v error -y -f lavfi -i "sine=f=220:d=40" -af "volume=12dB" -ac 2 -c:a libmp3lame -b:a 192k "$lib\test song.mp3"
-          $song = @{ id='test-song'; title='Test Song'; rank=1; score=70; tier='Release after fixes'; genre='Pop'; mood=''; duration=40; tempo=120; key='C'; lyrics_source='artist'; file_name='test song.mp3'; device_path="$lib\test song.mp3"; folder_name='01 - Test Song'; technical=@{loudness=1}; technical_why=@{loudness='x'}; technical_total=20; artistic=@{}; artistic_total=$null; verdict='CI test'; summary='CI'; strengths=@(); weaknesses=@(); improvements=@(); hooks=@{ '30s'=@{start=5;end=35;first_line=''}; '15s'=@{start=5;end=20;first_line=''} } }
+          $song = @{ id='test-song'; title='Test Song'; rank=1; score=70; tier='Release after fixes'; genre='Pop'; mood=''; duration=40; tempo=120; key='C'; lufs=-2.5; true_peak=1.2; lra=3.0; audience=''; lyrics_source='artist'; file_name='test song.mp3'; device_path="$lib\test song.mp3"; folder_name='01 - Test Song'; technical=@{loudness=1}; technical_why=@{loudness='x'}; technical_total=20; artistic=@{}; artistic_total=$null; verdict='CI test'; summary='CI'; strengths=@(); weaknesses=@(); improvements=@(); hooks=@{ '30s'=@{start=5;end=35;first_line=''}; '15s'=@{start=5;end=20;first_line=''} } }
           ConvertTo-Json -Depth 6 -InputObject @($song) | Out-File -Encoding utf8NoBOM "$lib\data\report.json"
           '{"display_title":"Test Song","artist":"wilbous","theme":{"sky":["#111111","#333333","#555555"],"lights":["#ffffff"],"font":"Poppins"}}' | Out-File -Encoding utf8NoBOM "$lib\data\meta\test-song.json"
           '{"lines":[]}' | Out-File -Encoding utf8NoBOM "$lib\data\lyrics\test-song.json"
@@ -88,7 +88,7 @@ jobs:
           $p = Start-Process -FilePath "dist\win-unpacked\MusicPilot AI.exe" -PassThru
           if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Host 'app did not quit in time' }
           Get-ChildItem $shots | Format-Table Name, Length
-          if (Test-Path "$shots\console.txt") { Write-Host '--- console errors ---'; Get-Content "$shots\console.txt" }
+          if (Test-Path "$shots\console.txt") { Write-Host '--- console errors ---'; Get-Content "$shots\console.txt" } else { Write-Host 'No console errors' }
 
       - name: Upload screenshots
         if: always()
