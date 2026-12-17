@@ -226,6 +226,18 @@ async function processEntry(entry) {
     { name: 'promo_post_1080x1350.jpg', W: 1080, H: 1350 }, { name: 'promo_story_1080x1920.jpg', W: 1080, H: 1920 }] });
   for (const im of art.images) fs.writeFileSync(path.join(dir, 'artwork', im.name), Buffer.from(im.bytes));
 
+  // one-click fix, done automatically: fixed WAV + MP3 copies with tags and cover (the original file is only read)
+  let fixNote = '';
+  if (s.autoFix !== false) {
+    step('Fixing the song (loudness, silence, format, tags)', 0.53);
+    try {
+      const res = await require('./doctor').fix(entry.path, { outDir: path.join(dir, 'MusicPilot fixed'), title, artist: s.artistName || 'wilbous', coverPath: path.join(dir, 'artwork', 'cover_3000x3000.jpg') });
+      writeJSON(D('doctor', id + '.json'), { ok: res.ok, skipped: !!res.skipped, lines: res.lines, needsYou: res.needsYou, worse: res.worse, files: res.files, fixed: res.fixed || new Date().toISOString(), auto: true });
+      log(id, 'doctor', res.skipped ? 'nothing to fix' : res.ok ? 'fixed' : 'fix rejected', (res.lines || []).join(' | '));
+      if (res.ok && !res.skipped) fixNote = 'Fixed WAV + MP3 copies are in the "MusicPilot fixed" folder (see the Song health card for before/after).';
+    } catch (e) { log(id, 'doctor', 'fix failed', e.message); }
+  }
+
   const energyN = (() => { const sr = [...energy].sort((a, b) => a - b); const lo = sr[Math.floor(sr.length * .05)], hi = sr[Math.floor(sr.length * .95)]; return energy.map((v) => Math.max(0, Math.min(1, (v - lo) / (hi - lo + 1e-9)))); })();
   const base = { id, theme, lines: doc.lines, title, artist, energy: energyN, tempo, fps: 30 };
   const vids = [
@@ -247,6 +259,7 @@ async function processEntry(entry) {
   if (doc.source === 'transcribed') improvements.push('Proof-read the transcribed lyrics in the Lyric Sync Editor');
   if (doc.source === 'artist' || doc.source === 'artist-untimed') improvements.push('Watch the lyric video once to check the automatic lyric timing');
   if (lyrNote) improvements.push(lyrNote);
+  if (fixNote) improvements.push(fixNote);
   if (loud.tp > -1) improvements.push(`Original peaks at ${loud.tp.toFixed(1)} dBTP: use the release master (already fixed to −1.0 dBTP)`);
   improvements.push('Ask Claude for a full A&R review to get a score, genre and release advice');
   const fresh = readJSON(D('report.json'), []);

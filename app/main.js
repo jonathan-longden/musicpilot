@@ -13,6 +13,7 @@ const autopilot = require('./services/autopilot');
 const updater = require('./services/updater');
 const pipeline = require('./services/pipeline');
 const workerhost = require('./services/workerhost');
+const doctor = require('./services/doctor');
 if (process.env.MP_USERDATA) app.setPath('userData', process.env.MP_USERDATA);   // tests only
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
@@ -24,10 +25,15 @@ function findLibraryRoot() {
     path.join(app.getPath('music'), 'MusicPilot'),
     path.resolve(__dirname, '..', '..', '..'),
   ];
+  for (const k of ['documents', 'desktop', 'home']) { try { candidates.push(path.join(app.getPath(k), 'MusicPilot')); } catch { } }
   if (process.env.MP_LIBRARY) candidates.unshift(process.env.MP_LIBRARY);
   const saved = readSettings().libraryRoot;
   if (saved) candidates.unshift(saved);
-  for (const c of candidates) if (fs.existsSync(path.join(c, 'data', 'report.json'))) return c;
+  for (const c of candidates) if (fs.existsSync(path.join(c, 'data', 'report.json'))) {
+    // remember it, so a new version installed somewhere else still finds the library
+    if (saved !== c && !process.env.MP_LIBRARY) { try { writeSettings({ ...readSettings(), libraryRoot: c }); } catch { } }
+    return c;
+  }
   return null;
 }
 
@@ -72,7 +78,7 @@ function scanForAudio(roots, known) {
     if (depth > 6) return;
     let entries; try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
     for (const e of entries) {
-      if (e.name.startsWith('.') || e.name === 'node_modules' || e.name === 'MusicPilot') continue;
+      if (e.name.startsWith('.') || e.name === 'node_modules' || e.name === 'MusicPilot' || e.name === 'MusicPilot fixed') continue;
       const p = path.join(d, e.name);
       if (e.isDirectory()) walk(p, depth + 1);
       else if (AUDIO_EXT.includes(path.extname(e.name).toLowerCase())) {
@@ -179,7 +185,7 @@ app.whenReady().then(() => {
   }
   const st = readSettings();
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: st.startWithWindows !== false, args: ['--hidden'] });
-  setTimeout(async () => { const u = await updater.check(st.updateRepo ?? 'jonathan-longden/musicpilot-ai'); if (u.state === 'available') notify('MusicPilot update available', `Version ${u.latest} is ready. Open Settings to download it.`); }, 15000);
+  setTimeout(async () => { const u = await updater.check(st.updateRepo ?? 'jonathan-longden/musicpilot'); if (u.state === 'available') notify('MusicPilot update available', `Version ${u.latest} is ready. Open Settings to download it.`); }, 15000);
 });
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => { });
@@ -207,5 +213,31 @@ ipcMain.handle('media:master', safe(async (src, out) => ({ report: await media.m
 ipcMain.handle('media:toMp4', safe(async (src, out) => ({ file: await media.toMp4(src, out) })));
 // ---------- app ----------
 ipcMain.handle('app:settings', (_e, patch) => { const s = { ...readSettings(), ...(patch || {}) }; if (patch) writeSettings(s); return { ...s, version: app.getVersion() }; });
-ipcMain.handle('app:update', async () => updater.check(readSettings().updateRepo ?? 'jonathan-longden/musicpilot-ai'));
+ipcMain.handle('app:update', async () => updater.check(readSettings().updateRepo ?? 'jonathan-longden/musicpilot'));
 ipcMain.handle('app:openUpdate', (_e, u) => updater.open(u));
+
+// ---------- song doctor: one-click "Fix it" ----------
+// Fixed copies go in a "MusicPilot fixed" folder: inside the song's library folder for library songs, otherwise next to
+// the original. The original file is only read, never changed.
+function fixTarget(file, songId) {
+  let apArtist = ''; try { apArtist = autopilot.settings().artistName || ''; } catch { }
+  const st = readSettings(); const o = { artist: (apArtist || st.artistName || 'wilbous').trim() || 'wilbous', outDir: path.join(path.dirname(file), 'MusicPilot fixed') };
+  const root = findLibraryRoot(); if (!root || !songId) return o;
+  const lib = loadLibrary(root); const r = lib.report.find((x) => x.id === songId); if (!r) return o;
+  o.title = r.meta.display_title || r.title;
+  if (r.folder) { o.outDir = path.join(r.folder, 'MusicPilot fixed'); const c = path.join(r.folder, 'artwork', 'cover_3000x3000.jpg'); if (fs.existsSync(c)) o.coverPath = c; }
+  return o;
+}
+function saveFix(songId, result) {
+  const root = findLibraryRoot(); if (!root || !songId) return;
+  const slim = { ok: result.ok, skipped: !!result.skipped, lines: result.lines, needsYou: result.needsYou, worse: result.worse, files: result.files, fixed: result.fixed || new Date().toISOString() };
+  try { fs.mkdirSync(path.join(root, 'data', 'doctor'), { recursive: true }); fs.writeFileSync(path.join(root, 'data', 'doctor', songId + '.json'), JSON.stringify(slim, null, 1)); } catch { }
+  try { autopilot.log(songId, 'doctor', result.skipped ? 'nothing to fix' : result.ok ? 'fixed' : 'fix rejected', (result.lines || []).join(' | ')); } catch { }
+}
+const slimCheck = (c) => ({ issues: c.issues, fixable: c.fixable, loudness: c.loudness, info: c.info, tags: c.tags, cover: { w: c.cover.w, h: c.cover.h, from: c.cover.from } });
+ipcMain.handle('doc:check', safe(async (file, songId) => ({ report: slimCheck(await doctor.check(file, fixTarget(file, songId))) })));
+ipcMain.handle('doc:fix', safe(async (file, songId) => { const res = await doctor.fix(file, fixTarget(file, songId)); saveFix(songId, res); return { result: { ...res, before: res.before && slimCheck(res.before), after: res.after && slimCheck(res.after) } }; }));
+ipcMain.handle('doc:last', (_e, songId) => { const root = findLibraryRoot(); return root ? readJSON(path.join(root, 'data', 'doctor', songId + '.json'), null) : null; });
+ipcMain.handle('doc:already', (_e, file, songId) => { const j = doctor.alreadyFixed(file, fixTarget(file, songId).outDir); return j ? { ok: true, already: true, lines: j.lines, needsYou: j.needsYou, files: j.files, fixed: j.fixed } : null; });
+ipcMain.handle('doc:folder', (_e, dir) => doctor.listAudio(dir).map((p) => ({ path: p, name: path.basename(p), size: fs.statSync(p).size })));
+ipcMain.handle('doc:pickFolder', async () => { const r = await dialog.showOpenDialog(win, { title: 'Choose a folder of songs to fix', properties: ['openDirectory'] }); return r.canceled ? null : r.filePaths[0]; });

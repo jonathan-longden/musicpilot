@@ -25,6 +25,7 @@ const DEFAULTS = {
   watchFolders: [], startWithWindows: true,
   autoVideos: true,             // make videos + release pack for each new song as soon as it is found (nothing is posted)
   autoLyrics: true,             // time lyrics with the free on-device speech model (downloaded once, ~250 MB)
+  autoFix: true,                // run the one-click song fix on each new song (fixed WAV + MP3 copies; the original is never changed)
 };
 const settings = () => ({ ...DEFAULTS, ...readJSON(p('settings.json'), {}), channels: { ...DEFAULTS.channels, ...(readJSON(p('settings.json'), {}).channels || {}) } });
 const plan = () => readJSON(p('plan.json'), []);
@@ -226,7 +227,7 @@ async function scanNew(defaultRoots) {
   const walk = (d, depth) => {
     if (depth > 5) return; let ents; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
     for (const e of ents) {
-      if (e.name.startsWith('.') || e.name === 'MusicPilot') continue;
+      if (e.name.startsWith('.') || e.name === 'MusicPilot' || e.name === 'MusicPilot fixed') continue;
       const f = path.join(d, e.name);
       if (e.isDirectory()) walk(f, depth + 1);
       else if (AUDIO.includes(path.extname(e.name).toLowerCase()) && !known.has(f.toLowerCase()) && !seen.has(f.toLowerCase())) { try { if (fs.statSync(f).size > 500 * 1024) found.push(f); } catch { } }

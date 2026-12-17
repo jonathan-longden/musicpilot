@@ -1,1 +1,52 @@
-{"name":"musicpilot-ai","productName":"MusicPilot AI","version":"1.2.0","description":"AI music quality control, lyric video, release studio and AUTOPILOT publisher","main":"main.js","author":"MusicPilot"}
+{
+  "name": "musicpilot-ai",
+  "productName": "MusicPilot AI",
+  "version": "1.3.0",
+  "description": "AI music quality control, one-click song fixing, lyric video, release studio and AUTOPILOT publisher",
+  "main": "main.js",
+  "author": "MusicPilot",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test --test-concurrency=1 test/doctor.test.js",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "ai.musicpilot.app",
+    "productName": "MusicPilot AI",
+    "artifactName": "musicpilot-ai-setup-${version}.${ext}",
+    "directories": { "output": "dist" },
+    "files": [
+      "**/*",
+      "!test${/*}",
+      "!dist${/*}",
+      "!vendor${/*}",
+      "!RECOVERED.md",
+      "!BUILDING.md",
+      "!OVERNIGHT-NOTES.md",
+      "!package-lock.json"
+    ],
+    "extraResources": [
+      { "from": "vendor/ffmpeg.exe", "to": "ffmpeg.exe" },
+      { "from": "vendor/FFMPEG-LICENSE.txt", "to": "FFMPEG-LICENSE.txt" }
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MusicPilot AI",
+      "runAfterFinish": true
+    }
+  }
+}

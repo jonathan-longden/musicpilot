@@ -1,0 +1,115 @@
+# Builds the MusicPilot AI Windows installer for free on GitHub's servers.
+# - runs the Song Doctor tests on Linux and again on Windows with the exact ffmpeg.exe that goes into the installer
+# - builds the NSIS installer (ffmpeg.exe is downloaded here, never committed)
+# - opens the packaged app once with a test library and saves screenshots
+# - uploads the installer as a build artifact and to a DRAFT release (drafts are private to the repo owner)
+name: Build Windows app
+
+on:
+  push:
+    branches: [overnight-one-click-fix, app-source]
+    paths: ['app/**', '.github/workflows/build-windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-linux:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Syntax check
+        run: for f in main.js preload.js worker-preload.js services/*.js ui/app.js ui/autopilot.js ui/doctor.js ui/loudness.js ui/renderer.js ui/worker.js; do node --check "$f"; done
+      - name: Song Doctor tests
+        run: MP_TEST_SUMMARY=$RUNNER_TEMP/summary npm test
+      - run: cat $RUNNER_TEMP/summary/doctor-results.txt >> $GITHUB_STEP_SUMMARY
+        if: always()
+
+  build-windows:
+    runs-on: windows-latest
+    needs: test-linux
+    defaults: { run: { working-directory: app, shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Download ffmpeg (free GPL build from BtbN/FFmpeg-Builds)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          $rel = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest
+          $cands = $rel.assets | Where-Object { $_.name -match '^ffmpeg-n(\d+)\.(\d+)-latest-win64-gpl-\d+\.\d+\.zip$' } |
+            Sort-Object { [int]($_.name -replace '^ffmpeg-n(\d+)\.(\d+).*','$1') }, { [int]($_.name -replace '^ffmpeg-n(\d+)\.(\d+).*','$2') } -Descending
+          $asset = $cands | Select-Object -First 1
+          if (-not $asset) { $asset = $rel.assets | Where-Object { $_.name -eq 'ffmpeg-master-latest-win64-gpl.zip' } | Select-Object -First 1 }
+          Write-Host "Using $($asset.name)"
+          Invoke-WebRequest $asset.browser_download_url -OutFile $env:RUNNER_TEMP\ffmpeg.zip
+          Expand-Archive $env:RUNNER_TEMP\ffmpeg.zip -DestinationPath $env:RUNNER_TEMP\ff
+          New-Item -ItemType Directory -Force vendor | Out-Null
+          $exe = Get-ChildItem -Recurse $env:RUNNER_TEMP\ff -Filter ffmpeg.exe | Select-Object -First 1
+          Copy-Item $exe.FullName vendor\ffmpeg.exe
+          $lic = Get-ChildItem -Recurse $env:RUNNER_TEMP\ff -Filter LICENSE* | Select-Object -First 1
+          if ($lic) { Copy-Item $lic.FullName vendor\FFMPEG-LICENSE.txt } else { "FFmpeg (https://ffmpeg.org) GPL build from https://github.com/BtbN/FFmpeg-Builds ($($asset.name))" | Out-File vendor\FFMPEG-LICENSE.txt }
+          "FFmpeg build: $($asset.name)" | Add-Content vendor\FFMPEG-LICENSE.txt
+          & vendor\ffmpeg.exe -hide_banner -version | Select-Object -First 1
+
+      - name: Song Doctor tests on Windows (with the bundled ffmpeg.exe)
+        run: |
+          $env:MP_FFMPEG = (Resolve-Path vendor\ffmpeg.exe).Path
+          $env:MP_TEST_SUMMARY = "$env:RUNNER_TEMP\summary"
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Content "$env:RUNNER_TEMP\summary\doctor-results.txt" | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Install build tools
+        run: npm ci --no-audit --no-fund
+
+      - name: Build installer
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Smoke test the packaged app (opens every page, saves screenshots)
+        continue-on-error: true
+        run: |
+          $lib = "$env:RUNNER_TEMP\testlib"; $shots = "$env:RUNNER_TEMP\shots"
+          New-Item -ItemType Directory -Force "$lib\data\meta","$lib\data\lyrics","$lib\data\analysis","$lib\data\user","$lib\Songs\01 - Test Song\artwork",$shots | Out-Null
+          & vendor\ffmpeg.exe -v error -y -f lavfi -i "sine=f=220:d=40" -af "volume=12dB" -ac 2 -c:a libmp3lame -b:a 192k "$lib\test song.mp3"
+          $song = @{ id='test-song'; title='Test Song'; rank=1; score=70; tier='Release after fixes'; genre='Pop'; mood=''; duration=40; tempo=120; key='C'; lyrics_source='artist'; file_name='test song.mp3'; device_path="$lib\test song.mp3"; folder_name='01 - Test Song'; technical=@{loudness=1}; technical_why=@{loudness='x'}; technical_total=20; artistic=@{}; artistic_total=$null; verdict='CI test'; summary='CI'; strengths=@(); weaknesses=@(); improvements=@(); hooks=@{ '30s'=@{start=5;end=35;first_line=''}; '15s'=@{start=5;end=20;first_line=''} } }
+          ConvertTo-Json -Depth 6 -InputObject @($song) | Out-File -Encoding utf8NoBOM "$lib\data\report.json"
+          '{"display_title":"Test Song","artist":"wilbous","theme":{"sky":["#111111","#333333","#555555"],"lights":["#ffffff"],"font":"Poppins"}}' | Out-File -Encoding utf8NoBOM "$lib\data\meta\test-song.json"
+          '{"lines":[]}' | Out-File -Encoding utf8NoBOM "$lib\data\lyrics\test-song.json"
+          '{"energy_1s":[-20,-18,-16,-18,-20]}' | Out-File -Encoding utf8NoBOM "$lib\data\analysis\test-song.json"
+          $env:MP_LIBRARY = $lib; $env:MP_USERDATA = "$env:RUNNER_TEMP\ud"; $env:MP_SHOT = $shots
+          $env:MP_STEPS = 'dashboard,fix,library,reports,lyrics,studio,social,release,autopilot,accounts,processing'
+          $p = Start-Process -FilePath "dist\win-unpacked\MusicPilot AI.exe" -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Host 'app did not quit in time' }
+          Get-ChildItem $shots | Format-Table Name, Length
+          if (Test-Path "$shots\console.txt") { Write-Host '--- console errors ---'; Get-Content "$shots\console.txt" }
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: app-screenshots, path: '${{ runner.temp }}/shots', if-no-files-found: ignore }
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with: { name: MusicPilot-AI-installer, path: 'app/dist/*.exe', if-no-files-found: error }
+
+      - name: Put the installer on a draft release (private until you publish it)
+        if: github.event_name == 'workflow_dispatch' || github.ref_name == 'overnight-one-click-fix'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          $ver = (Get-Content package.json | ConvertFrom-Json).version
+          $tag = "v$ver-test"
+          $exe = Get-ChildItem dist\*.exe | Select-Object -First 1
+          gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag $exe.FullName --repo $env:GITHUB_REPOSITORY --draft --prerelease --target $env:GITHUB_SHA --title "MusicPilot AI $ver (test build: one-click Fix)" --notes "Test build from the overnight-one-click-fix branch. Download the .exe below and run it. Not published: only you can see this draft."
+          } else {
+            gh release upload $tag $exe.FullName --repo $env:GITHUB_REPOSITORY --clobber
+          }
+          $global:LASTEXITCODE = 0

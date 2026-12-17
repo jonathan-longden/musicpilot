@@ -1,10 +1,10 @@
 // Bundled ffmpeg: tags, loudness, release masters (FLAC, -14 LUFS / -1 dBTP), video conversion.
-const { app } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
 function ffmpegPath() {
+  if (process.env.MP_FFMPEG) return process.env.MP_FFMPEG;     // tests / CI: use a specific ffmpeg
   if (process.platform !== 'win32') return 'ffmpeg';
   const packed = path.join(process.resourcesPath || '', 'ffmpeg.exe');
   return fs.existsSync(packed) ? packed : path.join(__dirname, '..', '..', 'vendor', 'ffmpeg.exe');

@@ -55,6 +55,7 @@ VIEWS.autopilot = async (quiet) => {
     <div class="card" id="newSongsCard"><div class="row between"><h2>New songs</h2><button class="btn sm" id="apScan">Check now</button></div>
       <p class="small muted" style="margin-top:-6px">MusicPilot checks your Music and Downloads folders every 5 minutes. For each new song of yours it makes the lyric video, a 30 s and a 15 s Short, artwork and a release pack, on this PC. Nothing is posted until you approve the song.</p>
       <label class="check" style="padding:4px 0"><input type="checkbox" id="autoVid" ${s.autoVideos !== false ? 'checked' : ''}><span class="small">Make videos automatically when a new song arrives</span></label>
+      <label class="check" style="padding:4px 0"><input type="checkbox" id="autoFix" ${s.autoFix !== false ? 'checked' : ''}><span class="small">Fix each new song automatically (fixed WAV + MP3 copies; your original is never changed)</span></label>
       <label class="check" style="padding:4px 0"><input type="checkbox" id="autoLyr" ${s.autoLyrics !== false ? 'checked' : ''}><span class="small">Time the lyrics automatically (free speech model that runs on this PC; one-time download of about 250 MB)</span></label>
       <div id="autoNow" style="margin:8px 0"></div>
       ${o.newSongs.length ? o.newSongs.slice(-10).reverse().map((n) => newSongRow(n)).join('') : '<p class="small muted">No new songs since the last check.</p>'}</div>
@@ -69,6 +70,7 @@ VIEWS.autopilot = async (quiet) => {
   $('#apRun').onclick = async () => { if (!s.enabled) return toast('Switch AUTOPILOT on first'); toast('Running due items…'); await window.mp.ap.tick(); VIEWS.autopilot(); };
   $('#apScan').onclick = async () => { toast('Checking your folders…'); await window.mp.auto.scan(); toast('Folder check finished'); VIEWS.autopilot(); };
   $('#autoVid').onchange = async (e) => { await window.mp.ap.settings({ autoVideos: e.target.checked }); toast(e.target.checked ? 'New songs will get videos automatically' : 'Automatic videos off'); };
+  if ($('#autoFix')) $('#autoFix').onchange = async (e) => { await window.mp.ap.settings({ autoFix: e.target.checked }); toast(e.target.checked ? 'New songs will be fixed automatically' : 'Automatic fixing off'); };
   $('#autoLyr').onchange = async (e) => { await window.mp.ap.settings({ autoLyrics: e.target.checked }); toast('Saved'); };
   $$('[data-make]').forEach((b) => b.onclick = async () => { await window.mp.auto.retry(b.dataset.make); toast('Making videos for this song…'); VIEWS.autopilot(); });
   $$('[data-open-song]').forEach((b) => b.onclick = async () => { await reloadLibrary(); S.song = b.dataset.openSong; go('studio'); });
@@ -115,7 +117,7 @@ VIEWS.accounts = async () => {
     <label class="check" style="padding:6px 0"><input type="checkbox" id="sww" ${st.startWithWindows !== false ? 'checked' : ''}><span class="small">Start MusicPilot with Windows (in the tray), so AUTOPILOT keeps running</span></label>
     <label class="check" style="padding:6px 0"><input type="checkbox" id="ctt" ${st.closeToTray !== false ? 'checked' : ''}><span class="small">Closing the window keeps MusicPilot running in the tray</span></label>
     <div class="row" style="margin-top:10px"><span class="small grow">Version <b>${esc(st.version)}</b></span><button class="btn sm" id="upd">Check for updates</button></div><div class="small muted" id="updStat" style="margin-top:6px"></div>
-    <label class="small b" style="display:block;margin-top:10px">Update channel (GitHub repository)<input id="repo" value="${esc(st.updateRepo ?? 'jonathan-longden/musicpilot-ai')}" style="width:100%;margin-top:4px"></label></div>
+    <label class="small b" style="display:block;margin-top:10px">Update channel (GitHub repository)<input id="repo" value="${esc(st.updateRepo ?? 'jonathan-longden/musicpilot')}" style="width:100%;margin-top:4px"></label></div>
   </div>`;
   $$('[data-url]').forEach((b) => b.onclick = (e) => { e.preventDefault(); window.mp.url(b.dataset.url); });
   const conn = async (btn, statEl, fn) => { btn.disabled = true; $(statEl).textContent = 'Opening the official sign-in page in your browser…'; const r = await fn(); btn.disabled = false; $(statEl).textContent = r.ok ? 'Connected ✓' : r.error; if (r.ok) setTimeout(() => VIEWS.accounts(), 800); };

@@ -170,14 +170,14 @@ async function fixCard(r, results) {
   const todo = fixes.filter(f => f.kind === 'auto' && !f.applied).length;
   const res = {}; (results || []).forEach(x => res[x.index] = x);
   box.innerHTML = `<div class="row between wrap" style="margin-bottom:6px;gap:8px"><h3 style="margin:0">Suggested improvements</h3>
-    ${todo ? `<button class="btn pri sm" id="fixNow">⚡ Fix now (${todo})</button>` : '<span class="small" style="color:var(--good)">✓ All automatic fixes done</span>'}</div>
+    ${todo ? `<button class="btn pri sm" id="fixNow" title="Applies the release-planning suggestions below. For audio problems use 🩺 Fix it in Song health.">⚡ Apply suggestions (${todo})</button>` : '<span class="small" style="color:var(--good)">✓ All automatic fixes done</span>'}</div>
     ${fixes.map(f => { const [lab, col] = f.applied ? ['✓ Done by MusicPilot', 'var(--good)'] : FIX_LABEL[f.kind]; const x = res[f.index];
       return `<div style="margin:12px 0"><div class="small b">${esc(f.text)}</div>
       <div class="row" style="gap:8px;margin-top:5px"><span class="chip" style="border-color:${col};color:${col}">${lab}</span>${f.kind === 'suno' || f.kind === 'you' ? `<button class="btn sm" data-copyfix="${f.index}">Copy steps</button>` : ''}</div>
       <div class="small muted" style="margin-top:5px">${esc(f.how)}${x && x.result ? ` <b>(${esc(x.result)})</b>` : ''}${x && !x.ok ? `<br><span style="color:var(--bad)">Couldn't do it: ${esc(x.error)}</span>` : ''}</div></div>`; }).join('')}`;
   $$('[data-copyfix]').forEach(b => b.onclick = () => { const f = fixes[+b.dataset.copyfix]; window.mp.copy(`${r.title}: ${f.text}\n${f.how}`); toast('Steps copied'); });
   if ($('#fixNow')) $('#fixNow').onclick = async () => {
-    const b = $('#fixNow'); b.disabled = true; b.textContent = 'Fixing… (masters can take a minute)';
+    const b = $('#fixNow'); b.disabled = true; b.textContent = 'Applying… (masters can take a minute)';
     const out = await window.mp.fix.apply(r.id);
     if (!out.ok) { toast('Fix failed: ' + out.error); b.disabled = false; b.textContent = '⚡ Try again'; return; }
     const bad = out.results.filter(x => !x.ok).length; toast(bad ? `Done, but ${bad} fix${bad > 1 ? 'es' : ''} couldn't be applied` : 'Fixed ✓ AUTOPILOT will use the changes');
@@ -420,10 +420,22 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 (async () => {
   let lib = await window.mp.load();
   if (!lib) {
-    $('#view').innerHTML = `<div class="empty"><h1>Welcome to MusicPilot AI</h1><p>Choose your <b>MusicPilot</b> folder (in your Music folder) to load your library.</p><button class="btn pri" id="pick">Choose folder…</button></div>`;
-    $('#pick').onclick = async () => { const l = await window.mp.pickLibrary(); if (l) { S.lib = l; boot(); } else toast("That folder doesn't contain a MusicPilot library"); };
+    welcome();
     return;
   }
   S.lib = lib; boot();
 })();
-function boot() { $('#libpath').innerHTML = `Library<br><span style="color:var(--muted)">${esc(S.lib.root)}</span><br>runs offline · £0`; go('dashboard'); }
+function welcome() {
+  $('#view').innerHTML = `<div class="empty"><h1>Welcome to MusicPilot AI</h1><p>Choose your <b>MusicPilot</b> folder (in your Music folder) to load your library.</p><button class="btn pri" id="pick">Choose folder…</button>
+    <p style="margin-top:26px">Or skip that and fix some songs straight away:</p><button class="btn" id="fixOnly">🩺 Fix songs in a folder</button></div>`;
+  $('#pick').onclick = async () => { const l = await window.mp.pickLibrary(); if (l) { if (S.noLibrary) return location.reload(); S.lib = l; boot(); } else toast("That folder doesn't contain a MusicPilot library"); };
+  $('#fixOnly').onclick = () => { S.lib = { root: null, report: [], finalReport: null, distributors: [] }; S.noLibrary = true; boot(); };
+}
+function boot() {
+  $('#libpath').innerHTML = S.lib.root ? `Library<br><span style="color:var(--muted)">${esc(S.lib.root)}</span><br>runs offline · £0` : 'No library loaded<br>runs offline · £0';
+  if (S.noLibrary) {   // fix-only mode: every page except Fix Songs asks for the library folder
+    for (const v of Object.keys(VIEWS)) if (v !== 'fix') VIEWS[v] = () => welcome();
+    return go('fix');
+  }
+  go('dashboard');
+}
