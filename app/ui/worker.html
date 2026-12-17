@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>MusicPilot worker</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' file: blob: 'wasm-unsafe-eval'; worker-src 'self' file: blob:; style-src 'self' 'unsafe-inline' file:; font-src 'self' file: data:; img-src file: data: blob:; connect-src 'self' file: data: blob:">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body style="margin:0;background:#000">
+<!-- Hidden window: lyric timing (speech recognition on this PC) and video frames. Never shown. -->
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script src="renderer.js"></script>
+<script type="module" src="worker.js"></script>
+</body>
+</html>
