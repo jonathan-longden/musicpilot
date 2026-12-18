@@ -151,7 +151,7 @@ function bind(root) {
     try { await Share.share({ title: s.result.before.tags.title, files: s.saved.filter((f) => f.kind !== 'txt').map((f) => f.uri) }); } catch (e) { if (!/cancel/i.test(e.message)) toast('Could not share: ' + e.message); }
   });
   root.querySelectorAll('[data-play]').forEach((b) => b.onclick = () => {
-    const s = songs.find((x) => x.id === b.dataset.play); const f = s.saved.find((x) => x.kind === 'mp3'); const au = $('#au');
+    const s = songs.find((x) => x.id === b.dataset.play); const f = s.saved.find((x) => x.kind === 'mp3'); const au = $('#fixAu');
     au.src = native ? Cap.convertFileSrc(f.uri) : f.url; au.play().catch((e) => toast('Could not play: ' + e.message));
   });
 }

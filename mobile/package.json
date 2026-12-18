@@ -5,7 +5,7 @@
   "description": "MusicPilot for Android: one-click Fix for songs, on the phone itself",
   "scripts": {
     "prepare-web": "node scripts/prepare-web.js",
-    "test": "node scripts/prepare-web.js && node test/browser.test.js"
+    "test": "node scripts/prepare-web.js && node test/catalogue.test.js && node test/browser.test.js"
   },
   "dependencies": {
     "@capacitor/android": "7.6.11",
@@ -13,7 +13,8 @@
     "@capacitor/filesystem": "7.1.9",
     "@capacitor/share": "7.0.4",
     "@ffmpeg/core": "0.12.10",
-    "@ffmpeg/ffmpeg": "0.12.15"
+    "@ffmpeg/ffmpeg": "0.12.15",
+    "fflate": "^0.8.2"
   },
   "devDependencies": {
     "@capacitor/cli": "7.6.11"

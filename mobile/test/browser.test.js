@@ -12,7 +12,7 @@ const shots = process.env.SHOTS || path.join(root, 'test', 'shots');
   fs.mkdirSync(shots, { recursive: true });
   const b = await chromium.launch(); const c = await b.newContext({ ...devices['Pixel 7'] }); const p = await c.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.goto(`http://localhost:${server.address().port}/www/index.html`);
+  await p.goto(`http://localhost:${server.address().port}/www/index.html#fix`);
   await p.waitForTimeout(800); await p.screenshot({ path: path.join(shots, '1-start.png') });
   const files = (process.argv[2] || 'neon_rain.mp3,quiet.wav').split(',').map((f) => path.join(root, 'test', 'fixtures', f));
   await p.setInputFiles('#pick', files);

@@ -6,25 +6,114 @@
 <meta name="theme-color" content="#0f1013">
 <title>MusicPilot</title>
 <style>
-:root{--bg:#0f1013;--card:#181a1f;--ink:#eceef2;--mute:#9aa0ab;--line:#262931;--sig:#ff5a4e;--ok:#4ade9a;--warn:#fbbf24;--bad:#f87171;--info:#93c5fd}
+@font-face{font-family:Inter;font-weight:400;src:url(fonts/inter-latin-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(fonts/inter-latin-600-normal.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(fonts/inter-latin-700-normal.woff2)}
+@font-face{font-family:Inter;font-weight:800;src:url(fonts/inter-latin-800-normal.woff2)}
+
+/* VOICE: backstage, direct, honest — a producer's track sheet in your pocket
+   IDEA: the studio setlist taped to the desk: ranked tracks, each opening into its sheet
+   PICTURE: the song's own cover, large, with live lyrics under the player
+   COLOUR and TYPE: near-black studio / paper white; coral signal accent, each song's own accent inside; Archivo + Inter
+   LAYOUT: single phone column, sticky tab bar at the bottom, sheets slide over the list */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4f1,#0f1013);--card:light-dark(#fff,#181a1f);--ink:light-dark(#16171a,#eceef2);--mute:light-dark(#6b6f78,#9aa0ab);--line:light-dark(#e6e2dc,#262931);--sig:#ff5a4e;--ok:light-dark(#0f8a5f,#4ade9a);--warn:light-dark(#a46400,#fbbf24);--bad:light-dark(#c2342c,#f87171)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom));overflow-x:clip}
-h1,h2,h3{margin:0;line-height:1.1;letter-spacing:-.01em}
-button,input,label.btn{font:inherit;color:inherit}
-.wrap{max-width:640px;margin:auto;padding:0 16px}
-.top{padding:22px 0 6px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px}
-.dot{width:12px;height:12px;border-radius:50%;background:var(--sig);box-shadow:0 0 0 4px #ff5a4e40}
-.top h1{font-size:32px;margin-top:14px;font-weight:800}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Inter,system-ui,sans-serif;letter-spacing:-.01em;margin:0;line-height:1.08;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.top{padding:22px 18px 8px;max-width:720px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px;font:800 15px Inter,system-ui,sans-serif}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--sig);box-shadow:0 0 0 4px color-mix(in srgb,var(--sig) 25%,transparent)}
+.top h1{font-size:34px;margin-top:14px}
 .top p{color:var(--mute);margin:6px 0 0}
+
+
+.wrap{max-width:720px;margin:auto;padding:0 14px}
+.hero{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;margin:14px 0;text-decoration:none;color:inherit}
+.hero img{width:118px;height:118px;border-radius:14px;object-fit:cover;display:block}
+.hero small{color:var(--mute);font-size:13px}.hero h2{font-size:24px;margin:2px 0 6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:grid;grid-template-columns:26px 52px 1fr auto;gap:12px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;min-height:72px}
+.row img{width:52px;height:52px;border-radius:10px;object-fit:cover}
+.row .n{color:var(--mute);font-weight:700;font-size:14px;text-align:right}
+.row b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tier{font-size:12.5px;font-weight:700}
+.t-r{color:var(--ok)}.t-f{color:var(--warn)}.t-n{color:var(--bad)}.t-k,.t-w{color:var(--mute)}
+.sc{font:800 20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;width:52px;text-align:right}
+.note{font-size:13px;color:var(--mute);margin:14px 4px}
+
+
+.sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;transform:translateX(100%);transition:transform .28s ease;z-index:5;padding-bottom:110px}
+.sheet.on{transform:none}
+.bar{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:10px 12px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);z-index:2}
+.back{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px}
+.s-in{max-width:720px;margin:auto;padding:0 16px}
+.cover{width:100%;aspect-ratio:1;border-radius:22px;object-fit:cover;display:block;box-shadow:0 20px 50px -20px #0009}
+.titlebox{display:flex;justify-content:space-between;gap:14px;align-items:flex-end;margin:16px 0 4px}
+.titlebox h2{font-size:clamp(30px,8vw,44px)}
+.big{font:800 clamp(40px,11vw,56px)/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.big small{font-size:15px;color:var(--mute);font-weight:600}
+.verdict{font-size:17px;margin:8px 0 14px}
+.player{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.pctl{display:flex;align-items:center;gap:12px}
+.pbtn{width:56px;height:56px;border-radius:50%;border:0;background:var(--acc,var(--sig));color:#111;font-size:22px;flex:none}
+.seek{flex:1;height:44px;display:flex;align-items:center;touch-action:none}
+.seek i{display:block;height:6px;width:100%;border-radius:9px;background:var(--line);position:relative;overflow:hidden}
+.seek i b{position:absolute;inset:0 auto 0 0;background:var(--acc,var(--sig));width:0}
+.tm{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lyr{margin-top:14px;min-height:150px;text-align:center}
+.lyr .cur{font:700 22px/1.3 Inter,system-ui,sans-serif;min-height:58px}
+.lyr .nx{color:var(--mute);min-height:24px;margin-top:6px}
+.lyr .src{font-size:12.5px;color:var(--mute);margin-top:10px}
+.hook{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.hook button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 12px;font-size:14px;min-height:40px}
+.sec{margin:26px 0}.sec h3{font-size:20px;margin-bottom:10px}
+.clips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.clips video{width:100%;aspect-ratio:9/16;border-radius:14px;background:#000;display:block}
+.clips span{font-size:13px;color:var(--mute)}
+.meter{margin:10px 0}.meter div{display:flex;justify-content:space-between;font-size:14px}
+.meter i{display:block;height:7px;border-radius:9px;background:var(--line);margin-top:4px;overflow:hidden}
+.meter i b{display:block;height:100%;background:var(--acc,var(--sig))}
+.meter small{color:var(--mute);font-size:13px}
+ul.l{padding-left:20px;margin:0}ul.l li{margin:6px 0}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}.facts dt{color:var(--mute)}.facts dd{margin:0}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.chk input{width:22px;height:22px;margin-top:1px;accent-color:var(--acc,var(--sig));flex:none}
+.chk.done span{color:var(--mute);text-decoration:line-through}
+.copy{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;white-space:pre-wrap;font-size:14.5px;position:relative}
+.copy button{float:right;margin:0 0 6px 10px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);padding:8px 12px;font-size:13px;font-weight:700;min-height:36px}
+.copy label{display:block;font-size:12.5px;color:var(--mute);font-weight:700}
+.rw{background:color-mix(in srgb,var(--acc,var(--sig)) 9%,var(--card));border:1px solid color-mix(in srgb,var(--acc,var(--sig)) 35%,var(--line));border-radius:20px;padding:16px}
+.rw .copy{background:var(--card)}
+.rw .lyr-txt{font-size:15px;line-height:1.55;max-height:420px;overflow:auto}
+.badge{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--sig) 18%,transparent);color:var(--ink)}
+
+
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 1fr;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:grid;place-items:center;min-height:62px;color:var(--mute);text-decoration:none;font-weight:700;font-size:14px}
+.tabs a[aria-current=page]{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:.2s;z-index:9;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.todo h3{font-size:20px;margin:24px 0 6px}
+.pipe{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pipe em{font-style:normal;font-weight:700;white-space:nowrap}
+
+/* ---- Fix tab ---- */
+:root{--inf:#93c5fd;--info:#93c5fd}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer;text-decoration:none}
 .btn.pri{background:var(--sig);border-color:var(--sig);color:#140806}
 .btn.sm{min-height:40px;padding:0 14px;font-size:14px;border-radius:12px}
 .btn:disabled{opacity:.5}
 .add{width:100%;margin:18px 0 10px;min-height:64px;font-size:18px;border-style:dashed;border-width:2px;border-radius:18px}
 .add input{display:none}
-.safe{background:#4ade9a14;border:1px solid #4ade9a40;color:#bbf7d0;border-radius:14px;padding:12px 14px;font-size:14px;margin:8px 0 14px}
+.safe{background:color-mix(in srgb,var(--ok) 10%,transparent);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:14px;margin:8px 0 14px}
+.safe b{color:var(--ok)}
 .set{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin:0 0 16px}
 .set input{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;color:var(--ink)}
 .song{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0}
@@ -43,34 +132,41 @@ ul.iss small{display:block;color:var(--mute);font-size:13px}
 .res{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .res h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:10px 0 4px}
 .res ul{margin:0;padding-left:18px;font-size:14.5px}.res li{margin:4px 0}
-.note{font-size:13px;color:var(--mute);margin:18px 2px}
-.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#0f1013ee;backdrop-filter:blur(10px);border-top:1px solid var(--line)}
-.bar .btn{width:100%;max-width:640px;margin:auto;display:flex;min-height:56px;font-size:17px}
-.toast{position:fixed;left:50%;bottom:100px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:.2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
-.toast.on{opacity:1;transform:translate(-50%,0)}
 .empty{color:var(--mute);text-align:center;padding:26px 10px;font-size:15px}
-a{color:inherit}
+.fixbar{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));padding:10px 0;background:linear-gradient(transparent,var(--bg) 30%)}
+.fixbar .btn{width:100%;min-height:54px;font-size:17px}
+.load{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:16px 0}
+.load h2{font-size:22px;margin-bottom:8px}
+.load p{color:var(--mute);margin:6px 0 12px;font-size:15px}
+.load ol{color:var(--mute);font-size:15px;padding-left:20px;margin:6px 0 14px}
+.pbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:12px}.pbar i{display:block;height:100%;width:0;background:var(--sig)}
+[hidden]{display:none!important}
+body{padding-top:env(safe-area-inset-top)}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand"><span class="dot"></span>MusicPilot</div>
-    <h1>Fix your songs</h1>
-    <p>Loudness, peaks, clipping, silence, abrupt endings, DC offset, stereo, format, tags and cover size, fixed on this phone in one tap.</p>
-  </header>
+<header class="top" id="top"><div class="brand"><span class="dot"></span>MusicPilot</div><h1 id="headline">Your songs, ranked</h1><p id="sub">Loading your catalogue…</p></header>
+<main class="wrap" id="home"></main>
+<section class="sheet" id="sheet" aria-live="polite"></section>
+
+<div class="wrap" id="fixView" hidden>
   <label class="btn add" id="addBtn">＋ Add songs<input type="file" id="pick" accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.aif,.aiff" multiple></label>
   <div class="safe"><b>Your originals are never changed.</b> Fixed copies (a WAV for your distributor and a tagged MP3) are saved to <b>Documents › MusicPilot fixed</b>, with a before/after report. If a fix would make anything worse, it's binned.</div>
   <div class="set"><span>Artist name for tags</span><input id="artist" autocomplete="off"></div>
-  <div id="list"><div class="empty" id="empty">Tap <b>Add songs</b> and pick songs from your phone (Downloads, Music, Suno…).</div></div>
-  <p class="note">MusicPilot only measures things it can measure. It doesn't judge the music itself. Your scores and the new lyrics for a Suno re-take are on your <a href="https://claude.ai/artifact/Cwm4o9G7YFv65RkvmgwbyY" target="_blank" rel="noopener">MusicPilot catalogue page</a>.</p>
+  <div id="list"></div>
+  <div class="fixbar"><button class="btn pri" id="fixAll" disabled>⚡ Fix all</button></div>
+  <p class="note">MusicPilot only measures things it can measure. It doesn't judge the music itself.</p>
   <p class="note" id="ver"></p>
 </div>
-<div class="bar"><button class="btn pri" id="fixAll" disabled>⚡ Fix all</button></div>
+
+<nav class="tabs"><a href="#songs" id="tabSongs">Songs</a><a href="#fix" id="tabFix">Fix</a><a href="#todo" id="tabTodo">To do</a></nav>
 <div class="toast" id="toast"></div>
-<audio id="au"></audio>
+<audio id="au" preload="none"></audio>
+<audio id="fixAu"></audio>
 <script src="vendor/capacitor.js"></script>
+<script src="vendor/fflate.js"></script>
 <script src="doctor-core.js"></script>
+<script type="module" src="catalogue.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
