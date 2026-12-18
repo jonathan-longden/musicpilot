@@ -1,0 +1,12 @@
+node_modules/
+www/vendor/
+www/doctor-core.js
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+*.apk
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+test/shots/

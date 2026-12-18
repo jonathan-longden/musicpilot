@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1013">
+<title>MusicPilot</title>
+<style>
+:root{--bg:#0f1013;--card:#181a1f;--ink:#eceef2;--mute:#9aa0ab;--line:#262931;--sig:#ff5a4e;--ok:#4ade9a;--warn:#fbbf24;--bad:#f87171;--info:#93c5fd}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom));overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;letter-spacing:-.01em}
+button,input,label.btn{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:auto;padding:0 16px}
+.top{padding:22px 0 6px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--sig);box-shadow:0 0 0 4px #ff5a4e40}
+.top h1{font-size:32px;margin-top:14px;font-weight:800}
+.top p{color:var(--mute);margin:6px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--sig);border-color:var(--sig);color:#140806}
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px;border-radius:12px}
+.btn:disabled{opacity:.5}
+.add{width:100%;margin:18px 0 10px;min-height:64px;font-size:18px;border-style:dashed;border-width:2px;border-radius:18px}
+.add input{display:none}
+.safe{background:#4ade9a14;border:1px solid #4ade9a40;color:#bbf7d0;border-radius:14px;padding:12px 14px;font-size:14px;margin:8px 0 14px}
+.set{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin:0 0 16px}
+.set input{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;color:var(--ink)}
+.song{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0}
+.song .hd{display:flex;align-items:flex-start;gap:10px}
+.song .nm{flex:1;font-weight:700;overflow-wrap:anywhere}
+.st{font-size:13px;font-weight:700;white-space:nowrap}
+.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}.st.dim{color:var(--mute)}
+.meta{font-size:13px;color:var(--mute);margin-top:2px}
+.prog{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;width:0;background:var(--sig);transition:width .4s}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+ul.iss{list-style:none;padding:0;margin:10px 0 0}
+ul.iss li{padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}
+ul.iss .tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;border:1px solid currentColor}
+ul.iss small{display:block;color:var(--mute);font-size:13px}
+.res{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.res h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:10px 0 4px}
+.res ul{margin:0;padding-left:18px;font-size:14.5px}.res li{margin:4px 0}
+.note{font-size:13px;color:var(--mute);margin:18px 2px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#0f1013ee;backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.bar .btn{width:100%;max-width:640px;margin:auto;display:flex;min-height:56px;font-size:17px}
+.toast{position:fixed;left:50%;bottom:100px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:.2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.empty{color:var(--mute);text-align:center;padding:26px 10px;font-size:15px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="dot"></span>MusicPilot</div>
+    <h1>Fix your songs</h1>
+    <p>Loudness, peaks, clipping, silence, abrupt endings, DC offset, stereo, format, tags and cover size, fixed on this phone in one tap.</p>
+  </header>
+  <label class="btn add" id="addBtn">＋ Add songs<input type="file" id="pick" accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.aif,.aiff" multiple></label>
+  <div class="safe"><b>Your originals are never changed.</b> Fixed copies (a WAV for your distributor and a tagged MP3) are saved to <b>Documents › MusicPilot fixed</b>, with a before/after report. If a fix would make anything worse, it's binned.</div>
+  <div class="set"><span>Artist name for tags</span><input id="artist" autocomplete="off"></div>
+  <div id="list"><div class="empty" id="empty">Tap <b>Add songs</b> and pick songs from your phone (Downloads, Music, Suno…).</div></div>
+  <p class="note">MusicPilot only measures things it can measure. It doesn't judge the music itself. Your scores and the new lyrics for a Suno re-take are on your <a href="https://claude.ai/artifact/Cwm4o9G7YFv65RkvmgwbyY" target="_blank" rel="noopener">MusicPilot catalogue page</a>.</p>
+  <p class="note" id="ver"></p>
+</div>
+<div class="bar"><button class="btn pri" id="fixAll" disabled>⚡ Fix all</button></div>
+<div class="toast" id="toast"></div>
+<audio id="au"></audio>
+<script src="vendor/capacitor.js"></script>
+<script src="doctor-core.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

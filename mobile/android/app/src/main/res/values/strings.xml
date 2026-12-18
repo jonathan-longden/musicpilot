@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MusicPilot</string>
+    <string name="title_activity_main">MusicPilot</string>
+    <string name="package_name">ai.musicpilot.mobile</string>
+    <string name="custom_url_scheme">ai.musicpilot.mobile</string>
+</resources>

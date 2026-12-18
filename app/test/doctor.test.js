@@ -91,6 +91,15 @@ test('DC offset → removed', async () => {
   assert.ok(Math.max(...r.after.signal.dc.map(Math.abs)) < 0.0005, 'dc after ' + r.after.signal.dc);
 });
 
+test('DC offset hiding silence at the start → both fixed (silence judged with DC taken out)', async () => {
+  const f = song('dc and silence.wav', { af: 'volume=-6dB,adelay=3000|3000,dcshift=0.03' });
+  const c = await doctor.check(f);
+  assert.ok(has(c, 'dc') && has(c, 'lead'), JSON.stringify(c.issues.map((i) => i.id)));
+  const r = await fixAndCheck(f);
+  assert.equal(r.ok, true, JSON.stringify(r.worse));
+  assert.ok(r.after.signal.lead <= 0.15, 'lead after ' + r.after.signal.lead);
+});
+
 test('mono file → stereo', async () => {
   const f = song('mono.wav', { ac: 1 });
   const c = await doctor.check(f); assert.equal(c.info.channels, 1); assert.ok(has(c, 'mono'));

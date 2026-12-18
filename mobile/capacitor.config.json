@@ -1,0 +1,6 @@
+{
+  "appId": "ai.musicpilot.mobile",
+  "appName": "MusicPilot",
+  "webDir": "www",
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false }
+}
