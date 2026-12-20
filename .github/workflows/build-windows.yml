@@ -138,7 +138,7 @@ jobs:
           $lib = "C:\mptest\lib"; $out = "C:\mptest\out"
           New-Item -ItemType Directory -Force "$lib\data\meta","$lib\data\lyrics","$lib\data\analysis","$lib\data\user","$lib\Songs",$out | Out-Null
           '[]' | Out-File -Encoding utf8NoBOM "$lib\data\report.json"
-          $env:MP_LIBRARY = $lib; $env:MP_USERDATA = "C:\mptest\userdata"; $env:MP_SONGTEST = $out; $env:MP_TAKE_SECONDS = '15'
+          $env:MP_LIBRARY = $lib; $env:MP_USERDATA = "D:\mptest\userdata"; $env:MP_SONGTEST = $out; $env:MP_TAKE_SECONDS = '15'
           $p = Start-Process -FilePath "app\MusicPilot AI.exe" -PassThru
           if (-not $p.WaitForExit(8400000)) { $p.Kill(); Write-Host 'app did not finish in time' }
           Get-Content "$out\songtest.jsonl"

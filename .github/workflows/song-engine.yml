@@ -65,3 +65,30 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: engine-test-linux, path: '${{ runner.temp }}/out', if-no-files-found: ignore }
+
+  generate-windows:
+    # the same check on Windows with the real Windows download list (PyTorch 2.7.1 + CUDA 12.8 build, used here on the CPU)
+    if: github.event_name == 'push' || inputs.job == 'generate' || inputs.job == 'both'
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults: { run: { working-directory: app, shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Get ffmpeg
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          $rel = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest
+          $asset = $rel.assets | Where-Object { $_.name -eq 'ffmpeg-master-latest-win64-gpl.zip' } | Select-Object -First 1
+          Invoke-WebRequest $asset.browser_download_url -OutFile $env:RUNNER_TEMP\ffmpeg.zip
+          Expand-Archive $env:RUNNER_TEMP\ffmpeg.zip -DestinationPath $env:RUNNER_TEMP\ff
+          $exe = Get-ChildItem -Recurse $env:RUNNER_TEMP\ff -Filter ffmpeg.exe | Select-Object -First 1
+          "MP_FFMPEG=$($exe.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Install the engine, make two short takes on the CPU, run the Song Doctor
+        run: |
+          $env:MP_ENGINE_ROOT = 'D:\mpengine'; $env:MP_TEST_SUMMARY = "$env:RUNNER_TEMP\out"
+          node test/songmaker-engine.e2e.js
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - if: always()
+        run: Get-Content "$env:RUNNER_TEMP\out\engine-summary.json" -ErrorAction SilentlyContinue

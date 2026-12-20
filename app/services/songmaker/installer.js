@@ -7,7 +7,15 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 
-const ENGINE_LAYOUT = 1;   // bump if the folder layout or runner changes in a way that needs a fresh set-up
+const ENGINE_LAYOUT = 1;
+// imports everything the runner needs, one by one, so a failure names the culprit
+const CHECK_SCRIPT = [
+  'import importlib, sys, traceback', 'bad = []',
+  "for m in ['torch', 'torchaudio', 'numpy', 'soundfile', 'transformers', 'diffusers', 'torchao', 'loguru', 'einops', 'acestep.handler', 'acestep.llm_inference', 'acestep.inference']:",
+  '    try: importlib.import_module(m)', '    except Exception: bad.append(m); traceback.print_exc()',
+  'import torch; print("torch", torch.__version__, "cuda", torch.cuda.is_available())',
+  'sys.exit(1 if bad else 0)',
+].join('\n');   // bump if the folder layout or runner changes in a way that needs a fresh set-up
 
 function manifestFor(platform = process.platform) {
   const f = path.join(__dirname, '..', '..', 'engine', platform === 'win32' ? 'manifest-win.json' : 'manifest-linux.json');
@@ -98,7 +106,7 @@ function runProc(cmd, args, opts = {}) {
     p.stdout && p.stdout.on('data', (d) => { out += d; if (out.length > 4e5) out = out.slice(-2e5); opts.onLine && String(d).split(/\r?\n/).forEach((l) => l && opts.onLine(l)); });
     p.stderr && p.stderr.on('data', (d) => { err += d; if (err.length > 4e5) err = err.slice(-2e5); });
     p.on('error', reject);
-    p.on('close', (code) => code === 0 ? resolve({ out, err }) : reject(new EngineError(opts.fail || 'Setting up the song engine went wrong.', (err || out).split('\n').filter(Boolean).slice(-6).join('\n'))));
+    p.on('close', (code) => code === 0 ? resolve({ out, err }) : reject(new EngineError(opts.fail || 'Setting up the song engine went wrong.', (err || out).split('\n').filter(Boolean).slice(-30).join('\n'))));
   });
 }
 
@@ -199,8 +207,7 @@ function createInstaller({ root, platform = process.platform, manifest = null, f
         await runProc(pyExe(), ['-I', '-m', 'zipfile', '-e', zip, tmp], { fail: 'Could not unpack ACE-Step.' });
         fs.rmSync(P.ace, { recursive: true, force: true }); fs.renameSync(path.join(tmp, M.acestep.top), P.ace); fs.rmSync(tmp, { recursive: true, force: true });
         onProgress({ phase: 'check', label: 'Checking the engine starts', done: 0, total: 1 });
-        await runProc(pyExe(), ['-c', 'import torch, torchaudio, transformers, diffusers, soundfile, loguru, einops, torchao; print(torch.__version__)'],
-          { fail: 'The AI engine was installed but will not start.', env: engineEnv() });
+        await runProc(pyExe(), ['-s', '-c', CHECK_SCRIPT], { fail: 'The AI engine was installed but will not start.', env: engineEnv() });
         const s2 = readState(); Object.assign(s2, { layout: ENGINE_LAYOUT, python: M.python.sha256, wheels: wheelsKey(), acestep: M.acestep.commit, installed: new Date().toISOString() }); writeState(s2);
         // the downloaded package files are no longer needed (saves about 4 GB)
         fs.rmSync(path.join(P.dl, 'wheels'), { recursive: true, force: true }); fs.rmSync(tarball, { force: true }); fs.rmSync(zip, { force: true });

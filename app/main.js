@@ -261,7 +261,7 @@ async function songTest(out) {
       fs.writeFileSync(path.join(out, 'song_done.png'), (await win.webContents.capturePage()).toPNG());
       if (r) { await win.webContents.executeJavaScript(`go('reports', '${r.id}')`); await wait(6000); fs.writeFileSync(path.join(out, 'song_in_library.png'), (await win.webContents.capturePage()).toPNG()); }
     }
-  } catch (e) { logf({ error: String(e.stack || e) }); }
+  } catch (e) { logf({ error: String(e.stack || e), detail: e.detail || '' }); }
   logf({ finished: true }); quitting = true; songmaker.stop(); setTimeout(() => app.quit(), 3000);
 }
 

@@ -84,4 +84,4 @@ const step = (name, extra = {}) => { const s = { name, at: new Date().toISOStrin
   maker.stop();
   summary.ok = true; step('all good');
   setTimeout(() => process.exit(0), 1500);
-})().catch((e) => { console.error(e); summary.ok = false; summary.error = String(e.stack || e); try { fs.writeFileSync(path.join(OUT, 'engine-summary.json'), JSON.stringify(summary, null, 1)); } catch { } process.exit(1); });
+})().catch((e) => { console.error(e); if (e.detail) console.error('DETAIL:\n' + e.detail); summary.ok = false; summary.error = String(e.stack || e); try { fs.writeFileSync(path.join(OUT, 'engine-summary.json'), JSON.stringify(summary, null, 1)); } catch { } process.exit(1); });
