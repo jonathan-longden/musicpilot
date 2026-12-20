@@ -1,0 +1,895 @@
+{
+ "about": "Made by app/engine/tools/make_manifest.py on GitHub Actions. Pinned downloads for the Make a song engine. Do not edit by hand.",
+ "platform": "windows",
+ "python": {
+  "name": "cpython-3.11.18+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+  "version": "3.11.18",
+  "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.11.18%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+  "size": 25522169,
+  "sha256": "6d08094757f2f7a0dc7bd6f64bdbd4cab2210c4ba203344cd496b1d506c0379e"
+ },
+ "acestep": {
+  "commit": "2e59c9d00d62c86ddb3d3b779203a20663f001f7",
+  "url": "https://codeload.github.com/ACE-Step/ACE-Step-1.5/zip/2e59c9d00d62c86ddb3d3b779203a20663f001f7",
+  "size": 9148828,
+  "sha256": "db384fc2f01dd2a4b25079198217b8075a86036d7113bc1ea15f8000c1dc778d",
+  "top": "ACE-Step-1.5-2e59c9d00d62c86ddb3d3b779203a20663f001f7",
+  "license": "MIT"
+ },
+ "wheels": [
+  {
+   "name": "accelerate-1.12.0-py3-none-any.whl",
+   "package": "accelerate",
+   "version": "1.12.0",
+   "url": "https://files.pythonhosted.org/packages/9f/d2/c581486aa6c4fbd7394c23c47b83fa1a919d34194e16944241daf9e762dd/accelerate-1.12.0-py3-none-any.whl",
+   "size": 380935,
+   "sha256": "3e2091cd341423207e2f084a6654b1efcd250dc326f2a37d6dde446e07cabb11"
+  },
+  {
+   "name": "anyio-4.12.1-py3-none-any.whl",
+   "package": "anyio",
+   "version": "4.12.1",
+   "url": "https://files.pythonhosted.org/packages/38/0e/27be9fdef66e72d64c0cdc3cc2823101b80585f8119b5c112c2e8f5f7dab/anyio-4.12.1-py3-none-any.whl",
+   "size": 113592,
+   "sha256": "d405828884fc140aa80a3c667b8beed277f1dfedec42ba031bd6ac3db606ab6c"
+  },
+  {
+   "name": "certifi-2026.1.4-py3-none-any.whl",
+   "package": "certifi",
+   "version": "2026.1.4",
+   "url": "https://files.pythonhosted.org/packages/e6/ad/3cc14f097111b4de0040c83a525973216457bbeeb63739ef1ed275c1c021/certifi-2026.1.4-py3-none-any.whl",
+   "size": 152900,
+   "sha256": "9943707519e4add1115f44c2bc244f782c0249876bf51b6599fee1ffbedd685c"
+  },
+  {
+   "name": "cffi-2.0.0-cp311-cp311-win_amd64.whl",
+   "package": "cffi",
+   "version": "2.0.0",
+   "url": "https://files.pythonhosted.org/packages/ae/8f/dc5531155e7070361eb1b7e4c1a9d896d0cb21c49f807a6c03fd63fc877e/cffi-2.0.0-cp311-cp311-win_amd64.whl",
+   "size": 182820,
+   "sha256": "66f011380d0e49ed280c789fbd08ff0d40968ee7b665575489afa95c98196ab5"
+  },
+  {
+   "name": "charset_normalizer-3.4.4-cp311-cp311-win_amd64.whl",
+   "package": "charset-normalizer",
+   "version": "3.4.4",
+   "url": "https://files.pythonhosted.org/packages/65/f6/62fdd5feb60530f50f7e38b4f6a1d5203f4d16ff4f9f0952962c044e919a/charset_normalizer-3.4.4-cp311-cp311-win_amd64.whl",
+   "size": 106978,
+   "sha256": "5ae497466c7901d54b639cf42d5b8c1b6a4fead55215500d2f486d34db48d016"
+  },
+  {
+   "name": "colorama-0.4.6-py2.py3-none-any.whl",
+   "package": "colorama",
+   "version": "0.4.6",
+   "url": "https://download.pytorch.org/whl/colorama-0.4.6-py2.py3-none-any.whl",
+   "size": 25335,
+   "sha256": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"
+  },
+  {
+   "name": "diffusers-0.37.1-py3-none-any.whl",
+   "package": "diffusers",
+   "version": "0.37.1",
+   "url": "https://files.pythonhosted.org/packages/9c/dd/51c38785ce5e1c287b5ad17ba550edaaaffce0deb0da4857019c6700fbaf/diffusers-0.37.1-py3-none-any.whl",
+   "size": 5001536,
+   "sha256": "0537c0b28cb53cf39d6195489bcf8f833986df556c10f5e28ab7427b86fc8b90"
+  },
+  {
+   "name": "diskcache-5.6.3-py3-none-any.whl",
+   "package": "diskcache",
+   "version": "5.6.3",
+   "url": "https://files.pythonhosted.org/packages/3f/27/4570e78fc0bf5ea0ca45eb1de3818a23787af9b390c0b0a0033a1b8236f9/diskcache-5.6.3-py3-none-any.whl",
+   "size": 45550,
+   "sha256": "5e31b2d5fbad117cc363ebaf6b689474db18a1f6438bc82358b024abd4c2ca19"
+  },
+  {
+   "name": "einops-0.8.2-py3-none-any.whl",
+   "package": "einops",
+   "version": "0.8.2",
+   "url": "https://files.pythonhosted.org/packages/2a/09/f8d8f8f31e4483c10a906437b4ce31bdf3d6d417b73fe33f1a8b59e34228/einops-0.8.2-py3-none-any.whl",
+   "size": 65638,
+   "sha256": "54058201ac7087911181bfec4af6091bb59380360f069276601256a76af08193"
+  },
+  {
+   "name": "einx-0.3.0-py3-none-any.whl",
+   "package": "einx",
+   "version": "0.3.0",
+   "url": "https://files.pythonhosted.org/packages/90/04/4a730d74fd908daad86d6b313f235cdf8e0cf1c255b392b7174ff63ea81a/einx-0.3.0-py3-none-any.whl",
+   "size": 102958,
+   "sha256": "367d62bab8dbb8c4937308512abb6f746cc0920990589892ba0d281356d39345"
+  },
+  {
+   "name": "filelock-3.20.3-py3-none-any.whl",
+   "package": "filelock",
+   "version": "3.20.3",
+   "url": "https://files.pythonhosted.org/packages/b5/36/7fb70f04bf00bc646cd5bb45aa9eddb15e19437a28b8fb2b4a5249fac770/filelock-3.20.3-py3-none-any.whl",
+   "size": 16701,
+   "sha256": "4b0dda527ee31078689fc205ec4f1c1bf7d56cf88b6dc9426c4f230e46c2dce1"
+  },
+  {
+   "name": "frozendict-2.4.7-py3-none-any.whl",
+   "package": "frozendict",
+   "version": "2.4.7",
+   "url": "https://files.pythonhosted.org/packages/38/74/f94141b38a51a553efef7f510fc213894161ae49b88bffd037f8d2a7cb2f/frozendict-2.4.7-py3-none-any.whl",
+   "size": 16264,
+   "sha256": "972af65924ea25cf5b4d9326d549e69a9a4918d8a76a9d3a7cd174d98b237550"
+  },
+  {
+   "name": "fsspec-2026.1.0-py3-none-any.whl",
+   "package": "fsspec",
+   "version": "2026.1.0",
+   "url": "https://files.pythonhosted.org/packages/01/c9/97cc5aae1648dcb851958a3ddf73ccd7dbe5650d95203ecb4d7720b4cdbf/fsspec-2026.1.0-py3-none-any.whl",
+   "size": 201838,
+   "sha256": "cb76aa913c2285a3b49bdd5fc55b1d7c708d7208126b60f2eb8194fe1b4cbdcc"
+  },
+  {
+   "name": "h11-0.16.0-py3-none-any.whl",
+   "package": "h11",
+   "version": "0.16.0",
+   "url": "https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl",
+   "size": 37515,
+   "sha256": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86"
+  },
+  {
+   "name": "httpcore-1.0.9-py3-none-any.whl",
+   "package": "httpcore",
+   "version": "1.0.9",
+   "url": "https://files.pythonhosted.org/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl",
+   "size": 78784,
+   "sha256": "2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55"
+  },
+  {
+   "name": "httpx-0.28.1-py3-none-any.whl",
+   "package": "httpx",
+   "version": "0.28.1",
+   "url": "https://files.pythonhosted.org/packages/2a/39/e50c7c3a983047577ee07d2a9e53faf5a69493943ec3f6a384bdc792deb2/httpx-0.28.1-py3-none-any.whl",
+   "size": 73517,
+   "sha256": "d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad"
+  },
+  {
+   "name": "huggingface_hub-0.36.0-py3-none-any.whl",
+   "package": "huggingface-hub",
+   "version": "0.36.0",
+   "url": "https://files.pythonhosted.org/packages/cb/bd/1a875e0d592d447cbc02805fd3fe0f497714d6a2583f59d14fa9ebad96eb/huggingface_hub-0.36.0-py3-none-any.whl",
+   "size": 566094,
+   "sha256": "7bcc9ad17d5b3f07b57c78e79d527102d08313caa278a641993acddcb894548d"
+  },
+  {
+   "name": "idna-3.11-py3-none-any.whl",
+   "package": "idna",
+   "version": "3.11",
+   "url": "https://files.pythonhosted.org/packages/0e/61/66938bbb5fc52dbdf84594873d5b51fb1f7c7794e9c0f5bd885f30bc507b/idna-3.11-py3-none-any.whl",
+   "size": 71008,
+   "sha256": "771a87f49d9defaf64091e6e6fe9c18d4833f140bd19464795bc32d966ca37ea"
+  },
+  {
+   "name": "importlib_metadata-8.7.1-py3-none-any.whl",
+   "package": "importlib-metadata",
+   "version": "8.7.1",
+   "url": "https://files.pythonhosted.org/packages/fa/5e/f8e9a1d23b9c20a551a8a02ea3637b4642e22c2626e3a13a9a29cdea99eb/importlib_metadata-8.7.1-py3-none-any.whl",
+   "size": 27865,
+   "sha256": "5a1f80bf1daa489495071efbb095d75a634cf28a8bc299581244063b53176151"
+  },
+  {
+   "name": "jinja2-3.1.6-py3-none-any.whl",
+   "package": "jinja2",
+   "version": "3.1.6",
+   "url": "https://download.pytorch.org/whl/jinja2-3.1.6-py3-none-any.whl",
+   "size": 134899,
+   "sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"
+  },
+  {
+   "name": "llvmlite-0.46.0-cp311-cp311-win_amd64.whl",
+   "package": "llvmlite",
+   "version": "0.46.0",
+   "url": "https://files.pythonhosted.org/packages/19/0c/8f5a37a65fc9b7b17408508145edd5f86263ad69c19d3574e818f533a0eb/llvmlite-0.46.0-cp311-cp311-win_amd64.whl",
+   "size": 38138652,
+   "sha256": "e8b10bc585c58bdffec9e0c309bb7d51be1f2f15e169a4b4d42f2389e431eb93"
+  },
+  {
+   "name": "loguru-0.7.3-py3-none-any.whl",
+   "package": "loguru",
+   "version": "0.7.3",
+   "url": "https://files.pythonhosted.org/packages/0c/29/0348de65b8cc732daa3e33e67806420b2ae89bdce2b04af740289c5c6c8c/loguru-0.7.3-py3-none-any.whl",
+   "size": 61595,
+   "sha256": "31a33c10c8e1e10422bfd431aeb5d351c7cf7fa671e3c4df004162264b28220c"
+  },
+  {
+   "name": "markdown_it_py-4.0.0-py3-none-any.whl",
+   "package": "markdown-it-py",
+   "version": "4.0.0",
+   "url": "https://files.pythonhosted.org/packages/94/54/e7d793b573f298e1c9013b8c4dade17d481164aa517d1d7148619c2cedbf/markdown_it_py-4.0.0-py3-none-any.whl",
+   "size": 87321,
+   "sha256": "87327c59b172c5011896038353a81343b6754500a08cd7a4973bb48c6d578147"
+  },
+  {
+   "name": "markupsafe-3.0.3-cp311-cp311-win_amd64.whl",
+   "package": "markupsafe",
+   "version": "3.0.3",
+   "url": "https://download.pytorch.org/whl/markupsafe-3.0.3-cp311-cp311-win_amd64.whl",
+   "size": 15077,
+   "sha256": "de8a88e63464af587c950061a5e6a67d3632e36df62b986892331d4620a35c01"
+  },
+  {
+   "name": "mdurl-0.1.2-py3-none-any.whl",
+   "package": "mdurl",
+   "version": "0.1.2",
+   "url": "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl",
+   "size": 9979,
+   "sha256": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"
+  },
+  {
+   "name": "mpmath-1.3.0-py3-none-any.whl",
+   "package": "mpmath",
+   "version": "1.3.0",
+   "url": "https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl",
+   "size": 536198,
+   "sha256": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c"
+  },
+  {
+   "name": "networkx-3.6.1-py3-none-any.whl",
+   "package": "networkx",
+   "version": "3.6.1",
+   "url": "https://files.pythonhosted.org/packages/9e/c9/b2622292ea83fbb4ec318f5b9ab867d0a28ab43c5717bb85b0a5f6b3b0a4/networkx-3.6.1-py3-none-any.whl",
+   "size": 2068504,
+   "sha256": "d47fbf302e7d9cbbb9e2555a0d267983d2aa476bac30e90dfbe5669bd57f3762"
+  },
+  {
+   "name": "numba-0.63.1-cp311-cp311-win_amd64.whl",
+   "package": "numba",
+   "version": "0.63.1",
+   "url": "https://files.pythonhosted.org/packages/18/3f/a9b106e93c5bd7434e65f044bae0d204e20aa7f7f85d72ceb872c7c04216/numba-0.63.1-cp311-cp311-win_amd64.whl",
+   "size": 2747262,
+   "sha256": "1ecbff7688f044b1601be70113e2fb1835367ee0b28ffa8f3adf3a05418c5c87"
+  },
+  {
+   "name": "numpy-2.3.5-cp311-cp311-win_amd64.whl",
+   "package": "numpy",
+   "version": "2.3.5",
+   "url": "https://files.pythonhosted.org/packages/aa/44/9fe81ae1dcc29c531843852e2874080dc441338574ccc4306b39e2ff6e59/numpy-2.3.5-cp311-cp311-win_amd64.whl",
+   "size": 13078442,
+   "sha256": "a414504bef8945eae5f2d7cb7be2d4af77c5d1cb5e20b296c2c25b61dff2900c"
+  },
+  {
+   "name": "packaging-26.0-py3-none-any.whl",
+   "package": "packaging",
+   "version": "26.0",
+   "url": "https://files.pythonhosted.org/packages/b7/b9/c538f279a4e237a006a2c98387d081e9eb060d203d8ed34467cc0f0b9b53/packaging-26.0-py3-none-any.whl",
+   "size": 74366,
+   "sha256": "b36f1fef9334a5588b4166f8bcd26a14e521f2b55e6b9de3aaa80d3ff7a37529"
+  },
+  {
+   "name": "peft-0.18.1-py3-none-any.whl",
+   "package": "peft",
+   "version": "0.18.1",
+   "url": "https://files.pythonhosted.org/packages/b3/14/b4e3f574acf349ae6f61f9c000a77f97a3b315b4bb6ad03791e79ae4a568/peft-0.18.1-py3-none-any.whl",
+   "size": 556960,
+   "sha256": "0bf06847a3551e3019fc58c440cffc9a6b73e6e2962c95b52e224f77bbdb50f1"
+  },
+  {
+   "name": "pillow-12.1.0-cp311-cp311-win_amd64.whl",
+   "package": "pillow",
+   "version": "12.1.0",
+   "url": "https://files.pythonhosted.org/packages/6c/af/b1d7e301c4cd26cd45d4af884d9ee9b6fab893b0ad2450d4746d74a6968c/pillow-12.1.0-cp311-cp311-win_amd64.whl",
+   "size": 7031469,
+   "sha256": "806f3987ffe10e867bab0ddad45df1148a2b98221798457fa097ad85d6e8bc75"
+  },
+  {
+   "name": "psutil-7.2.1-cp37-abi3-win_amd64.whl",
+   "package": "psutil",
+   "version": "7.2.1",
+   "url": "https://files.pythonhosted.org/packages/34/68/d9317542e3f2b180c4306e3f45d3c922d7e86d8ce39f941bb9e2e9d8599e/psutil-7.2.1-cp37-abi3-win_amd64.whl",
+   "size": 136938,
+   "sha256": "b1b0671619343aa71c20ff9767eced0483e4fc9e1f489d50923738caf6a03c17"
+  },
+  {
+   "name": "pycparser-3.0-py3-none-any.whl",
+   "package": "pycparser",
+   "version": "3.0",
+   "url": "https://files.pythonhosted.org/packages/0c/c3/44f3fbbfa403ea2a7c779186dc20772604442dde72947e7d01069cbe98e3/pycparser-3.0-py3-none-any.whl",
+   "size": 48172,
+   "sha256": "b727414169a36b7d524c1c3e31839a521725078d7b2ff038656844266160a992"
+  },
+  {
+   "name": "pygments-2.19.2-py3-none-any.whl",
+   "package": "pygments",
+   "version": "2.19.2",
+   "url": "https://files.pythonhosted.org/packages/c7/21/705964c7812476f378728bdf590ca4b771ec72385c533964653c68e86bdc/pygments-2.19.2-py3-none-any.whl",
+   "size": 1225217,
+   "sha256": "86540386c03d588bb81d44bc3928634ff26449851e99741617ecb9037ee5ec0b"
+  },
+  {
+   "name": "pytorch_wavelets-1.3.0-py3-none-any.whl",
+   "package": "pytorch-wavelets",
+   "version": "1.3.0",
+   "url": "https://files.pythonhosted.org/packages/8d/65/b7da80705dc679999ef77c06ded71e060d4ea14ed80111c104223e130cc1/pytorch_wavelets-1.3.0-py3-none-any.whl",
+   "size": 54879,
+   "sha256": "e4f8635872370d8de640ef7548edef4ef60d5c565553c463210e939c7901ee69"
+  },
+  {
+   "name": "pywavelets-1.9.0-cp311-cp311-win_amd64.whl",
+   "package": "pywavelets",
+   "version": "1.9.0",
+   "url": "https://files.pythonhosted.org/packages/fd/33/62dbb4aea86ec9d79b283127c42cc896f4d4ff265a9aeb1337a7836dd550/pywavelets-1.9.0-cp311-cp311-win_amd64.whl",
+   "size": 4228321,
+   "sha256": "ed10959a17df294ef55948dcc76367d59ec7b6aad67e38dd4e313d2fe3ad47b2"
+  },
+  {
+   "name": "pyyaml-6.0.3-cp311-cp311-win_amd64.whl",
+   "package": "pyyaml",
+   "version": "6.0.3",
+   "url": "https://files.pythonhosted.org/packages/da/e3/ea007450a105ae919a72393cb06f122f288ef60bba2dc64b26e2646fa315/pyyaml-6.0.3-cp311-cp311-win_amd64.whl",
+   "size": 158763,
+   "sha256": "9f3bfb4965eb874431221a3ff3fdcddc7e74e3b07799e0e84ca4a0f867d449bf"
+  },
+  {
+   "name": "regex-2026.1.15-cp311-cp311-win_amd64.whl",
+   "package": "regex",
+   "version": "2026.1.15",
+   "url": "https://files.pythonhosted.org/packages/0f/19/772cf8b5fc803f5c89ba85d8b1870a1ca580dc482aa030383a9289c82e44/regex-2026.1.15-cp311-cp311-win_amd64.whl",
+   "size": 277840,
+   "sha256": "e9bf3f0bbdb56633c07d7116ae60a576f846efdd86a8848f8d62b749e1209ca7"
+  },
+  {
+   "name": "requests-2.32.5-py3-none-any.whl",
+   "package": "requests",
+   "version": "2.32.5",
+   "url": "https://files.pythonhosted.org/packages/1e/db/4254e3eabe8020b458f1a747140d32277ec7a271daf1d235b70dc0b4e6e3/requests-2.32.5-py3-none-any.whl",
+   "size": 64738,
+   "sha256": "2462f94637a34fd532264295e186976db0f5d453d1cdd31473c85a6a161affb6"
+  },
+  {
+   "name": "rich-14.3.1-py3-none-any.whl",
+   "package": "rich",
+   "version": "14.3.1",
+   "url": "https://files.pythonhosted.org/packages/87/2a/a1810c8627b9ec8c57ec5ec325d306701ae7be50235e8fd81266e002a3cc/rich-14.3.1-py3-none-any.whl",
+   "size": 309952,
+   "sha256": "da750b1aebbff0b372557426fb3f35ba56de8ef954b3190315eb64076d6fb54e"
+  },
+  {
+   "name": "safetensors-0.7.0-cp38-abi3-win_amd64.whl",
+   "package": "safetensors",
+   "version": "0.7.0",
+   "url": "https://files.pythonhosted.org/packages/5d/e6/ec8471c8072382cb91233ba7267fd931219753bb43814cbc71757bfd4dab/safetensors-0.7.0-cp38-abi3-win_amd64.whl",
+   "size": 341380,
+   "sha256": "d1239932053f56f3456f32eb9625590cc7582e905021f94636202a864d470755"
+  },
+  {
+   "name": "scipy-1.17.0-cp311-cp311-win_amd64.whl",
+   "package": "scipy",
+   "version": "1.17.0",
+   "url": "https://files.pythonhosted.org/packages/52/c8/08629657ac6c0da198487ce8cd3de78e02cfde42b7f34117d56a3fe249dc/scipy-1.17.0-cp311-cp311-win_amd64.whl",
+   "size": 36380284,
+   "sha256": "255c0da161bd7b32a6c898e7891509e8a9289f0b1c6c7d96142ee0d2b114c2ea"
+  },
+  {
+   "name": "six-1.17.0-py2.py3-none-any.whl",
+   "package": "six",
+   "version": "1.17.0",
+   "url": "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl",
+   "size": 11050,
+   "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"
+  },
+  {
+   "name": "soundfile-0.13.1-py2.py3-none-any.whl",
+   "package": "soundfile",
+   "version": "0.13.1",
+   "url": "https://files.pythonhosted.org/packages/64/28/e2a36573ccbcf3d57c00626a21fe51989380636e821b341d36ccca0c1c3a/soundfile-0.13.1-py2.py3-none-any.whl",
+   "size": 25751,
+   "sha256": "a23c717560da2cf4c7b5ae1142514e0fd82d6bbd9dfc93a50423447142f2c445"
+  },
+  {
+   "name": "sympy-1.14.0-py3-none-any.whl",
+   "package": "sympy",
+   "version": "1.14.0",
+   "url": "https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl",
+   "size": 6299353,
+   "sha256": "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5"
+  },
+  {
+   "name": "tokenizers-0.22.2-cp39-abi3-win_amd64.whl",
+   "package": "tokenizers",
+   "version": "0.22.2",
+   "url": "https://files.pythonhosted.org/packages/65/71/0670843133a43d43070abeb1949abfdef12a86d490bea9cd9e18e37c5ff7/tokenizers-0.22.2-cp39-abi3-win_amd64.whl",
+   "size": 2747786,
+   "sha256": "c9ea31edff2968b44a88f97d784c2f16dc0729b8b143ed004699ebca91f05c48"
+  },
+  {
+   "name": "toml-0.10.2-py2.py3-none-any.whl",
+   "package": "toml",
+   "version": "0.10.2",
+   "url": "https://files.pythonhosted.org/packages/44/6f/7120676b6d73228c96e17f1f794d8ab046fc910d781c8d151120c3f1569e/toml-0.10.2-py2.py3-none-any.whl",
+   "size": 16588,
+   "sha256": "806143ae5bfb6a3c6e736a764057db0e6a0e05e338b5630894a5f779cabb4f9b"
+  },
+  {
+   "name": "torch-2.7.1+cu128-cp311-cp311-win_amd64.whl",
+   "package": "torch",
+   "version": "2.7.1+cu128",
+   "url": "https://download-r2.pytorch.org/whl/cu128/torch-2.7.1%2Bcu128-cp311-cp311-win_amd64.whl",
+   "size": 3273066072,
+   "sha256": "138c66dcd0ed2f07aafba3ed8b7958e2bed893694990e0b4b55b6b2b4a336aa6"
+  },
+  {
+   "name": "torchao-0.16.0-py3-none-any.whl",
+   "package": "torchao",
+   "version": "0.16.0",
+   "url": "https://files.pythonhosted.org/packages/d0/3d/0c5a5833a135a045510e06c06b3d4cf316b06d59415bc21e0b021a000cc8/torchao-0.16.0-py3-none-any.whl",
+   "size": 1164150,
+   "sha256": "d0a8d773351fd17b95fee81dfbcbf98577b567dcdbec47d221b0ee258432101d"
+  },
+  {
+   "name": "torchaudio-2.7.1+cu128-cp311-cp311-win_amd64.whl",
+   "package": "torchaudio",
+   "version": "2.7.1+cu128",
+   "url": "https://download-r2.pytorch.org/whl/cu128/torchaudio-2.7.1%2Bcu128-cp311-cp311-win_amd64.whl",
+   "size": 4660477,
+   "sha256": "37a42de8c0f601dc0bc7dcccc4049644ef5adcf45920dd5813c339121e5b5a8c"
+  },
+  {
+   "name": "tqdm-4.67.1-py3-none-any.whl",
+   "package": "tqdm",
+   "version": "4.67.1",
+   "url": "https://files.pythonhosted.org/packages/d0/30/dc54f88dd4a2b5dc8a0279bdd7270e735851848b762aeb1c1184ed1f6b14/tqdm-4.67.1-py3-none-any.whl",
+   "size": 78540,
+   "sha256": "26445eca388f82e72884e0d580d5464cd801a3ea01e63e5601bdff9ba6a48de2"
+  },
+  {
+   "name": "transformers-4.57.6-py3-none-any.whl",
+   "package": "transformers",
+   "version": "4.57.6",
+   "url": "https://files.pythonhosted.org/packages/03/b8/e484ef633af3887baeeb4b6ad12743363af7cce68ae51e938e00aaa0529d/transformers-4.57.6-py3-none-any.whl",
+   "size": 11993498,
+   "sha256": "4c9e9de11333ddfe5114bc872c9f370509198acf0b87a832a0ab9458e2bd0550"
+  },
+  {
+   "name": "typing_extensions-4.15.0-py3-none-any.whl",
+   "package": "typing-extensions",
+   "version": "4.15.0",
+   "url": "https://files.pythonhosted.org/packages/18/67/36e9267722cc04a6b9f15c7f3441c2363321a3ea07da7ae0c0707beb2a9c/typing_extensions-4.15.0-py3-none-any.whl",
+   "size": 44614,
+   "sha256": "f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548"
+  },
+  {
+   "name": "urllib3-2.6.3-py3-none-any.whl",
+   "package": "urllib3",
+   "version": "2.6.3",
+   "url": "https://files.pythonhosted.org/packages/39/08/aaaad47bc4e9dc8c725e68f9d04865dbcb2052843ff09c97b08904852d84/urllib3-2.6.3-py3-none-any.whl",
+   "size": 131584,
+   "sha256": "bf272323e553dfb2e87d9bfd225ca7b0f467b919d7bbd355436d3fd37cb0acd4"
+  },
+  {
+   "name": "vector_quantize_pytorch-1.27.20-py3-none-any.whl",
+   "package": "vector-quantize-pytorch",
+   "version": "1.27.20",
+   "url": "https://files.pythonhosted.org/packages/0a/c6/d48ae634c757eaed2f91b11e961646f2721a8dc0696c08c1e60228ec94d9/vector_quantize_pytorch-1.27.20-py3-none-any.whl",
+   "size": 52823,
+   "sha256": "ab85fb622e900edf1317c7c77b3a23dd95995e0ce17a123b4ba6178c1c678335"
+  },
+  {
+   "name": "win32_setctime-1.2.0-py3-none-any.whl",
+   "package": "win32-setctime",
+   "version": "1.2.0",
+   "url": "https://files.pythonhosted.org/packages/e1/07/c6fe3ad3e685340704d314d765b7912993bcb8dc198f0e7a89382d37974b/win32_setctime-1.2.0-py3-none-any.whl",
+   "size": 4083,
+   "sha256": "95d644c4e708aba81dc3704a116d8cbc974d70b3bdb8be1d150e36be6e9d1390"
+  },
+  {
+   "name": "zipp-3.23.0-py3-none-any.whl",
+   "package": "zipp",
+   "version": "3.23.0",
+   "url": "https://files.pythonhosted.org/packages/2e/54/647ade08bf0db230bfea292f893923872fd20be6ac6f53b2b936ba839d75/zipp-3.23.0-py3-none-any.whl",
+   "size": 10276,
+   "sha256": "071652d6115ed432f5ce1d34c336c0adfd6a884660d1e9712a256d3d3bd4b14e"
+  }
+ ],
+ "models": {
+  "vae": {
+   "label": "Audio decoder (VAE)",
+   "repo": "ACE-Step/Ace-Step1.5",
+   "revision": "19671f406d603126926c1b7e2adc169acbcade22",
+   "licence": "mit",
+   "dir": "vae",
+   "size": 337431813,
+   "files": [
+    {
+     "path": "config.json",
+     "size": 425,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/vae/config.json"
+    },
+    {
+     "path": "diffusion_pytorch_model.safetensors",
+     "size": 337431388,
+     "sha256": "da17edb604c40deaf09e9b24974e590d1ca83a374070e5d0884cfa4bed9a99b0",
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/vae/diffusion_pytorch_model.safetensors"
+    }
+   ]
+  },
+  "text-encoder": {
+   "label": "Text encoder (reads your style and lyrics)",
+   "repo": "ACE-Step/Ace-Step1.5",
+   "revision": "19671f406d603126926c1b7e2adc169acbcade22",
+   "licence": "mit",
+   "dir": "Qwen3-Embedding-0.6B",
+   "size": 1207471006,
+   "files": [
+    {
+     "path": "added_tokens.json",
+     "size": 707,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/Qwen3-Embedding-0.6B/added_tokens.json"
+    },
+    {
+     "path": "chat_template.jinja",
+     "size": 4116,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/Qwen3-Embedding-0.6B/chat_template.jinja"
+    },
+    {
+     "path": "config.json",
+     "size": 1359,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/Qwen3-Embedding-0.6B/config.json"
+    },
+    {
+     "path": "merges.txt",
+     "size": 1671853,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/Qwen3-Embedding-0.6B/merges.txt"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 1191586416,
+     "sha256": "0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd",
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/Qwen3-Embedding-0.6B/model.safetensors"
+    },
+    {
+     "path": "special_tokens_map.json",
+     "size": 613,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/Qwen3-Embedding-0.6B/special_tokens_map.json"
+    },
+    {
+     "path": "tokenizer.json",
+     "size": 11423705,
+     "sha256": "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a",
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/Qwen3-Embedding-0.6B/tokenizer.json"
+    },
+    {
+     "path": "tokenizer_config.json",
+     "size": 5404,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/Qwen3-Embedding-0.6B/tokenizer_config.json"
+    },
+    {
+     "path": "vocab.json",
+     "size": 2776833,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/Qwen3-Embedding-0.6B/vocab.json"
+    }
+   ]
+  },
+  "dit-turbo": {
+   "label": "Song model, 2B turbo",
+   "repo": "ACE-Step/Ace-Step1.5",
+   "revision": "19671f406d603126926c1b7e2adc169acbcade22",
+   "licence": "mit",
+   "dir": "acestep-v15-turbo",
+   "size": 4791777953,
+   "files": [
+    {
+     "path": "config.json",
+     "size": 1968,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-v15-turbo/config.json"
+    },
+    {
+     "path": "configuration_acestep_v15.py",
+     "size": 13130,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-v15-turbo/configuration_acestep_v15.py"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 4787825604,
+     "sha256": "3f6e0797fad420a39bd33979eb6e840e30989e34a3794e843d23b60ec6e422d7",
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-v15-turbo/model.safetensors"
+    },
+    {
+     "path": "modeling_acestep_v15_turbo.py",
+     "size": 96036,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-v15-turbo/modeling_acestep_v15_turbo.py"
+    },
+    {
+     "path": "silence_latent.pt",
+     "size": 3841215,
+     "sha256": "a778e9dd942f5e8b2c09c55370782d318834432b03dabbcdf70e6ed49ad6358b",
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-v15-turbo/silence_latent.pt"
+    }
+   ]
+  },
+  "lm-1.7B": {
+   "label": "Song planner, 1.7B",
+   "repo": "ACE-Step/Ace-Step1.5",
+   "revision": "19671f406d603126926c1b7e2adc169acbcade22",
+   "licence": "mit",
+   "dir": "acestep-5Hz-lm-1.7B",
+   "size": 3755412617,
+   "files": [
+    {
+     "path": "added_tokens.json",
+     "size": 2217787,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-5Hz-lm-1.7B/added_tokens.json"
+    },
+    {
+     "path": "chat_template.jinja",
+     "size": 4168,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-5Hz-lm-1.7B/chat_template.jinja"
+    },
+    {
+     "path": "config.json",
+     "size": 1385,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-5Hz-lm-1.7B/config.json"
+    },
+    {
+     "path": "merges.txt",
+     "size": 1671853,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-5Hz-lm-1.7B/merges.txt"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 3708521528,
+     "sha256": "f161689da73e5ecefa28ff780d51c2d92a00f056d021d7933c779ed5c6cd7db8",
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-5Hz-lm-1.7B/model.safetensors"
+    },
+    {
+     "path": "special_tokens_map.json",
+     "size": 1824199,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-5Hz-lm-1.7B/special_tokens_map.json"
+    },
+    {
+     "path": "tokenizer.json",
+     "size": 24321939,
+     "sha256": "35af56c3f5cb3ea2cc578aa28a8937770981d504f183ac5c8c38baf4bbd4af4d",
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-5Hz-lm-1.7B/tokenizer.json"
+    },
+    {
+     "path": "tokenizer_config.json",
+     "size": 14072925,
+     "sha256": "6cd70cdd89425971794f5235562edcc608b0629a6c4686ae51a8b8c8b8ba5e95",
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-5Hz-lm-1.7B/tokenizer_config.json"
+    },
+    {
+     "path": "vocab.json",
+     "size": 2776833,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/Ace-Step1.5/resolve/19671f406d603126926c1b7e2adc169acbcade22/acestep-5Hz-lm-1.7B/vocab.json"
+    }
+   ]
+  },
+  "lm-0.6B": {
+   "label": "Song planner, 0.6B",
+   "repo": "ACE-Step/acestep-5Hz-lm-0.6B",
+   "revision": "148d8ea0225bdab342ee1ae3a354275ccd60ca80",
+   "licence": "mit",
+   "dir": "acestep-5Hz-lm-0.6B",
+   "size": 1372695114,
+   "files": [
+    {
+     "path": "added_tokens.json",
+     "size": 2217787,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-0.6B/resolve/148d8ea0225bdab342ee1ae3a354275ccd60ca80/added_tokens.json"
+    },
+    {
+     "path": "chat_template.jinja",
+     "size": 4168,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-0.6B/resolve/148d8ea0225bdab342ee1ae3a354275ccd60ca80/chat_template.jinja"
+    },
+    {
+     "path": "config.json",
+     "size": 1386,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-0.6B/resolve/148d8ea0225bdab342ee1ae3a354275ccd60ca80/config.json"
+    },
+    {
+     "path": "merges.txt",
+     "size": 1671853,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-0.6B/resolve/148d8ea0225bdab342ee1ae3a354275ccd60ca80/merges.txt"
+    },
+    {
+     "path": "model.safetensors",
+     "size": 1325804024,
+     "sha256": "5d92a60806e2e88c04de58ddc6dde93f2bc8f1336162b3ad5853886c9bcc6b82",
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-0.6B/resolve/148d8ea0225bdab342ee1ae3a354275ccd60ca80/model.safetensors"
+    },
+    {
+     "path": "special_tokens_map.json",
+     "size": 1824199,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-0.6B/resolve/148d8ea0225bdab342ee1ae3a354275ccd60ca80/special_tokens_map.json"
+    },
+    {
+     "path": "tokenizer.json",
+     "size": 24321939,
+     "sha256": "35af56c3f5cb3ea2cc578aa28a8937770981d504f183ac5c8c38baf4bbd4af4d",
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-0.6B/resolve/148d8ea0225bdab342ee1ae3a354275ccd60ca80/tokenizer.json"
+    },
+    {
+     "path": "tokenizer_config.json",
+     "size": 14072925,
+     "sha256": "6cd70cdd89425971794f5235562edcc608b0629a6c4686ae51a8b8c8b8ba5e95",
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-0.6B/resolve/148d8ea0225bdab342ee1ae3a354275ccd60ca80/tokenizer_config.json"
+    },
+    {
+     "path": "vocab.json",
+     "size": 2776833,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-0.6B/resolve/148d8ea0225bdab342ee1ae3a354275ccd60ca80/vocab.json"
+    }
+   ]
+  },
+  "lm-4B": {
+   "label": "Song planner, 4B",
+   "repo": "ACE-Step/acestep-5Hz-lm-4B",
+   "revision": "0a3ec94b557aea7d508da38b31cfe7341f6ff737",
+   "licence": "mit",
+   "dir": "acestep-5Hz-lm-4B",
+   "size": 8426078220,
+   "files": [
+    {
+     "path": "added_tokens.json",
+     "size": 2217787,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-4B/resolve/0a3ec94b557aea7d508da38b31cfe7341f6ff737/added_tokens.json"
+    },
+    {
+     "path": "chat_template.jinja",
+     "size": 4168,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-4B/resolve/0a3ec94b557aea7d508da38b31cfe7341f6ff737/chat_template.jinja"
+    },
+    {
+     "path": "config.json",
+     "size": 1562,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-4B/resolve/0a3ec94b557aea7d508da38b31cfe7341f6ff737/config.json"
+    },
+    {
+     "path": "merges.txt",
+     "size": 1671853,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-4B/resolve/0a3ec94b557aea7d508da38b31cfe7341f6ff737/merges.txt"
+    },
+    {
+     "path": "model-00001-of-00002.safetensors",
+     "size": 4999914896,
+     "sha256": "ada9d0d4ff48f112de3f7b82cd4e7d57b4245932657e8b8edc9a5ded6a23b77f",
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-4B/resolve/0a3ec94b557aea7d508da38b31cfe7341f6ff737/model-00001-of-00002.safetensors"
+    },
+    {
+     "path": "model-00002-of-00002.safetensors",
+     "size": 3379239240,
+     "sha256": "6302100c3577e2f1dbf32573e9b5e6e6b1bea7af101b433c2d3d6280faa8ab68",
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-4B/resolve/0a3ec94b557aea7d508da38b31cfe7341f6ff737/model-00002-of-00002.safetensors"
+    },
+    {
+     "path": "model.safetensors.index.json",
+     "size": 32818,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-4B/resolve/0a3ec94b557aea7d508da38b31cfe7341f6ff737/model.safetensors.index.json"
+    },
+    {
+     "path": "special_tokens_map.json",
+     "size": 1824199,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-4B/resolve/0a3ec94b557aea7d508da38b31cfe7341f6ff737/special_tokens_map.json"
+    },
+    {
+     "path": "tokenizer.json",
+     "size": 24321939,
+     "sha256": "35af56c3f5cb3ea2cc578aa28a8937770981d504f183ac5c8c38baf4bbd4af4d",
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-4B/resolve/0a3ec94b557aea7d508da38b31cfe7341f6ff737/tokenizer.json"
+    },
+    {
+     "path": "tokenizer_config.json",
+     "size": 14072925,
+     "sha256": "6cd70cdd89425971794f5235562edcc608b0629a6c4686ae51a8b8c8b8ba5e95",
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-4B/resolve/0a3ec94b557aea7d508da38b31cfe7341f6ff737/tokenizer_config.json"
+    },
+    {
+     "path": "vocab.json",
+     "size": 2776833,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-5Hz-lm-4B/resolve/0a3ec94b557aea7d508da38b31cfe7341f6ff737/vocab.json"
+    }
+   ]
+  },
+  "dit-xl-turbo": {
+   "label": "Song model, XL 4B turbo",
+   "repo": "ACE-Step/acestep-v15-xl-turbo",
+   "revision": "d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee",
+   "licence": "mit",
+   "dir": "acestep-v15-xl-turbo",
+   "size": 19953372643,
+   "files": [
+    {
+     "path": "config.json",
+     "size": 2407,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-v15-xl-turbo/resolve/d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee/config.json"
+    },
+    {
+     "path": "configuration_acestep_v15.py",
+     "size": 13225,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-v15-xl-turbo/resolve/d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee/configuration_acestep_v15.py"
+    },
+    {
+     "path": "model-00001-of-00004.safetensors",
+     "size": 4986971456,
+     "sha256": "e54a8413c981797312f53d512dec9944023d03f42f0740cbe86f62582cc27bdc",
+     "url": "https://huggingface.co/ACE-Step/acestep-v15-xl-turbo/resolve/d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee/model-00001-of-00004.safetensors"
+    },
+    {
+     "path": "model-00002-of-00004.safetensors",
+     "size": 4986942776,
+     "sha256": "b45f788b6dc9f15957cfa3d9b403f25f3f64c5211ecaf18dda45b67ea6470664",
+     "url": "https://huggingface.co/ACE-Step/acestep-v15-xl-turbo/resolve/d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee/model-00002-of-00004.safetensors"
+    },
+    {
+     "path": "model-00003-of-00004.safetensors",
+     "size": 4986942808,
+     "sha256": "a4f6bd572eab79cf5f3e4678796f904c6d6c33680a3e6ed09034d6de7cabea4d",
+     "url": "https://huggingface.co/ACE-Step/acestep-v15-xl-turbo/resolve/d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee/model-00003-of-00004.safetensors"
+    },
+    {
+     "path": "model-00004-of-00004.safetensors",
+     "size": 4988483464,
+     "sha256": "a868b05493c73808408f58b33a903371bb2846b53c8b19bd7476991bc8837259",
+     "url": "https://huggingface.co/ACE-Step/acestep-v15-xl-turbo/resolve/d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee/model-00004-of-00004.safetensors"
+    },
+    {
+     "path": "model.safetensors.index.json",
+     "size": 71471,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-v15-xl-turbo/resolve/d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee/model.safetensors.index.json"
+    },
+    {
+     "path": "modeling_acestep_v15_xl_turbo.py",
+     "size": 103821,
+     "sha256": null,
+     "url": "https://huggingface.co/ACE-Step/acestep-v15-xl-turbo/resolve/d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee/modeling_acestep_v15_xl_turbo.py"
+    },
+    {
+     "path": "silence_latent.pt",
+     "size": 3841215,
+     "sha256": "a778e9dd942f5e8b2c09c55370782d318834432b03dabbcdf70e6ed49ad6358b",
+     "url": "https://huggingface.co/ACE-Step/acestep-v15-xl-turbo/resolve/d4a0b288b83ebb7e25a8c0b32c573c22e134e8ee/silence_latent.pt"
+    }
+   ]
+  }
+ },
+ "totals": {
+  "python": 25522169,
+  "wheels": 3415341681,
+  "acestep": 9148828,
+  "models": {
+   "vae": 337431813,
+   "text-encoder": 1207471006,
+   "dit-turbo": 4791777953,
+   "lm-1.7B": 3755412617,
+   "lm-0.6B": 1372695114,
+   "lm-4B": 8426078220,
+   "dit-xl-turbo": 19953372643
+  }
+ }
+}
