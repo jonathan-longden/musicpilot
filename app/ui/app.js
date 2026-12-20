@@ -55,7 +55,10 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------------- navigation ---------------- */
-function go(view, id) { if (id) S.song = id; S.view = view; $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.view === view)); S.tap = false; (VIEWS[view] || VIEWS.dashboard)(); $('main').scrollTop = 0; }
+function go(view, id) {
+  if (view !== 'suno' && window.mp.suno) window.mp.suno.hide();   // the Suno page keeps running (downloads carry on), just out of sight
+  $('main').classList.toggle('suno-mode', view === 'suno');
+  if (id) S.song = id; S.view = view; $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.view === view)); S.tap = false; (VIEWS[view] || VIEWS.dashboard)(); $('main').scrollTop = 0; }
 $$('nav a').forEach(a => a.onclick = () => go(a.dataset.view));
 function songPicker(list, onPick, label = 'Song') {
   const cur = S.song && list.find(r => r.id === S.song) ? S.song : list[0]?.id; S.song = cur;
@@ -416,6 +419,9 @@ VIEWS.processing = async () => {
 };
 
 /* ---------------- boot ---------------- */
+// the local song maker (ACE-Step) is hidden unless "Show local song maker (experimental)" is ticked in Settings
+function applyMenuSettings(st) { const a = $('nav a[data-view="song"]'); if (a) a.style.display = st && st.showSongMaker ? '' : 'none'; }
+window.mp.app.settings().then(applyMenuSettings).catch(() => applyMenuSettings({}));
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
 (async () => {
   let lib = await window.mp.load();
@@ -434,7 +440,7 @@ function welcome() {
 function boot() {
   $('#libpath').innerHTML = S.lib.root ? `Library<br><span style="color:var(--muted)">${esc(S.lib.root)}</span><br>runs offline · £0` : 'No library loaded<br>runs offline · £0';
   if (S.noLibrary) {   // fix-only mode: every page except Fix Songs asks for the library folder
-    for (const v of Object.keys(VIEWS)) if (v !== 'fix') VIEWS[v] = () => welcome();
+    for (const v of Object.keys(VIEWS)) if (v !== 'fix' && v !== 'suno') VIEWS[v] = () => welcome();
     return go('fix');
   }
   go('dashboard');

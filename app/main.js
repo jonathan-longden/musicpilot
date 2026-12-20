@@ -15,7 +15,10 @@ const pipeline = require('./services/pipeline');
 const workerhost = require('./services/workerhost');
 const doctor = require('./services/doctor');
 const { createSongMaker } = require('./services/songmaker');
-let songmaker = null, songHook = null;
+const { createCatcher } = require('./services/suno/catcher');
+const { createInboxWatcher } = require('./services/suno/inbox');
+let songmaker = null, songHook = null, sunoPage = null, sunoCatcher = null, sunoWatcher = null, sunoHook = null;
+const sunoRecent = [];   // last few things caught from Suno, for the Suno page
 if (process.env.MP_USERDATA) app.setPath('userData', process.env.MP_USERDATA);   // tests only
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
@@ -185,17 +188,19 @@ app.whenReady().then(() => {
     autopilot.start(root, { notify, onChange: changed, onNewSongs: () => pipeline.enqueuePending(), defaultRoots: [app.getPath('music'), app.getPath('downloads')] });
     if (process.env.MP_AUTOTEST) autoTest(root);
   }
+  setupSuno(root);
   songmaker = createSongMaker({
     userData: app.getPath('userData'), getRoot: findLibraryRoot, pipeline: root ? pipeline : null, media, notify,
     log: (...a) => { try { if (root) autopilot.log(...a); } catch { } },
     onEvent: (ev) => { if (win && !win.isDestroyed()) win.webContents.send('song:event', ev); if (songHook) songHook(ev); },
   });
   if (process.env.MP_SONGTEST) songTest(process.env.MP_SONGTEST);
+  if (process.env.MP_SUNOTEST) sunoTest(process.env.MP_SUNOTEST);
   const st = readSettings();
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: st.startWithWindows !== false, args: ['--hidden'] });
   setTimeout(async () => { const u = await updater.check(st.updateRepo ?? 'jonathan-longden/musicpilot'); if (u.state === 'available') notify('MusicPilot update available', `Version ${u.latest} is ready. Open Settings to download it.`); }, 15000);
 });
-app.on('before-quit', () => { quitting = true; try { songmaker && songmaker.stop(); } catch { } });
+app.on('before-quit', () => { quitting = true; try { songmaker && songmaker.stop(); } catch { } try { sunoWatcher && sunoWatcher.stop(); } catch { } });
 app.on('window-all-closed', () => { });
 
 // ---------- accounts ----------
@@ -290,3 +295,103 @@ ipcMain.handle('doc:last', (_e, songId) => { const root = findLibraryRoot(); ret
 ipcMain.handle('doc:already', (_e, file, songId) => { const j = doctor.alreadyFixed(file, fixTarget(file, songId).outDir); return j ? { ok: true, already: true, lines: j.lines, needsYou: j.needsYou, files: j.files, fixed: j.fixed } : null; });
 ipcMain.handle('doc:folder', (_e, dir) => doctor.listAudio(dir).map((p) => ({ path: p, name: path.basename(p), size: fs.statSync(p).size })));
 ipcMain.handle('doc:pickFolder', async () => { const r = await dialog.showOpenDialog(win, { title: 'Choose a folder of songs to fix', properties: ['openDirectory'] }); return r.canceled ? null : r.filePaths[0]; });
+
+// ---------- Suno page + Suno inbox ----------
+// The Suno page shows suno.com in its own saved session. Files he downloads there are saved into the Suno inbox;
+// the inbox watcher imports every song that lands there (from the Suno page or from anything else) exactly once.
+function sunoInboxDir() { return process.env.MP_SUNO_INBOX || path.join(app.getPath('music'), 'MusicPilot', 'Suno inbox'); }
+function sunoSend(ev) { if (win && !win.isDestroyed()) win.webContents.send('suno:event', ev); if (sunoHook) try { sunoHook(ev); } catch { } }
+function setupSuno(root) {
+  const dir = sunoInboxDir(); try { fs.mkdirSync(dir, { recursive: true }); } catch { }
+  const lg = (kind, event, detail) => { try { if (root) autopilot.log('suno', kind, event, detail); } catch { } };
+  sunoCatcher = createCatcher({
+    inboxDir: dir, log: lg,
+    onStarted: (i) => sunoSend({ type: 'downloading', ...i }),
+    onSaved: (i) => {
+      const what = i.kind === 'image' ? `the cover for ${i.title}` : i.kind === 'video' ? `the video for ${i.title}` : i.title;
+      sunoRecent.unshift({ ...i, at: new Date().toISOString() }); sunoRecent.length = Math.min(sunoRecent.length, 12);
+      sunoSend({ type: 'saved', ...i, message: `Got ${what} from Suno` });
+      if (!win || !win.isFocused()) notify(`Got ${what} from Suno`, i.kind === 'audio' ? 'Saved in your Suno inbox. MusicPilot is adding it to your library.' : 'Saved in your Suno inbox.');
+      if (sunoWatcher) sunoWatcher.kick();
+    },
+    onFailed: (i) => sunoSend({ type: 'failed', ...i, message: i.state === 'cancelled' ? `Download of ${i.title} was cancelled` : `Download of ${i.title} did not finish (${i.state})` }),
+  });
+  sunoCatcher.attach(require('electron').session.fromPartition(require('./services/suno/view').PARTITION));   // only the Suno page's own session
+  if (!root) return;   // no library yet: downloads are still saved; they are imported once the library is set up and the app restarts
+  sunoWatcher = createInboxWatcher({
+    dir, statePath: path.join(root, 'data', 'autopilot', 'suno-inbox.json'), isPending: (f) => sunoCatcher.isPending(f), log: lg,
+    onSong: (info) => {
+      const fromPage = sunoRecent.some((r) => r.file.toLowerCase() === info.file.toLowerCase());
+      const res = pipeline.importSuno(info.file, { ...info, source: fromPage ? 'suno-page' : 'inbox' });
+      if (res) sunoSend({ type: 'imported', file: info.file, title: info.title || path.basename(info.file, path.extname(info.file)), lyrics: !!info.lyrics, already: !!res.already });
+      return res;
+    },
+  }).start();
+}
+function sunoView() {
+  if (!sunoPage) {
+    const { createSunoPage } = require('./services/suno/view');
+    sunoPage = createSunoPage({ win, catcher: null, onState: (st) => sunoSend({ type: 'state', ...st }), log: (k, e, d) => { try { autopilot.log('suno', k, e, d); } catch { } } });
+  }
+  return sunoPage;
+}
+ipcMain.handle('suno:show', (_e, b) => sunoView().show(b));
+ipcMain.handle('suno:hide', () => { if (sunoPage) sunoPage.hide(); return true; });
+ipcMain.handle('suno:nav', (_e, cmd) => sunoView().nav(String(cmd)));
+ipcMain.handle('suno:info', () => ({ inbox: sunoInboxDir(), recent: sunoRecent.slice(0, 6), watching: !!sunoWatcher, page: sunoPage ? sunoPage.state() : null }));
+ipcMain.handle('suno:openInbox', () => { fs.mkdirSync(sunoInboxDir(), { recursive: true }); return shell.openPath(sunoInboxDir()); });
+
+// developer / CI test (only when MP_SUNOTEST is set): a real download in the Suno page's own session (from a local test
+// server, since CI can't sign in to Suno), plus a song copied into the Suno inbox with a lyrics .txt next to it; both go
+// through the whole import (measuring, lyric timing, Song Doctor, artwork, videos). The inbox files must stay unchanged.
+async function sunoTest(out) {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const crypto = require('crypto'); const http = require('http');
+  const sha = (f) => { try { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); } catch { return null; } };
+  const logf = (o) => fs.appendFileSync(path.join(out, 'sunotest.jsonl'), JSON.stringify({ t: new Date().toISOString(), ...o }) + '\n');
+  const shot = async (n) => {
+    try { fs.writeFileSync(path.join(out, n + '.png'), (await win.webContents.capturePage()).toPNG()); } catch (e) { logf({ shot: n, error: String(e) }); }
+    // the Suno page is a separate view on top of the window: capture it too
+    try { const wc = sunoPage && sunoPage.isVisible() && sunoPage.webContents(); if (wc) fs.writeFileSync(path.join(out, n + '_view.png'), (await wc.capturePage()).toPNG()); } catch (e) { logf({ shot: n + '_view', error: String(e) }); }
+  };
+  fs.mkdirSync(out, { recursive: true });
+  let server = null;
+  try {
+    const wav = process.env.MP_SUNOTEST_WAV; if (!wav || !fs.existsSync(wav)) throw new Error('MP_SUNOTEST_WAV missing');
+    await new Promise((r) => win.webContents.once('did-finish-load', r)); await wait(2000);
+    sunoHook = (ev) => { if (ev.type !== 'state') logf({ event: ev }); };
+    await win.webContents.executeJavaScript("go('suno')"); await wait(12000); await shot('suno_page');
+    logf({ page: sunoPage ? sunoPage.state() : null });
+    // 1) a download in the Suno session -> will-download -> Suno inbox
+    server = http.createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Disposition': 'attachment; filename="CI_Suno_Song_3f2a9c1e-1b2c-4d5e-8f90-1234567890ab.wav"', 'Content-Length': fs.statSync(wav).size }); fs.createReadStream(wav).pipe(res); });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    require('electron').session.fromPartition(require('./services/suno/view').PARTITION).downloadURL(`http://127.0.0.1:${server.address().port}/song.wav`);
+    // 2) a song saved into the inbox by something else, written in pieces, with its lyrics next to it
+    const dir = sunoInboxDir(); const drop = path.join(dir, 'Inbox Drop Test.wav');
+    fs.writeFileSync(path.join(dir, 'Inbox Drop Test.txt'), 'Title: Inbox Drop Test\nStyle: upbeat country\nLyrics:\n[Verse]\nDriving down a dusty road tonight\nSinging every word I know by heart');
+    fs.writeFileSync(path.join(dir, 'ignore me.pdf'), 'not audio');
+    const buf = fs.readFileSync(wav); const n = 6;
+    for (let i = 0; i < n; i++) { fs.appendFileSync(drop, buf.subarray(Math.floor(i * buf.length / n), Math.floor((i + 1) * buf.length / n))); await wait(700); }
+    const caught = path.join(dir, 'CI Suno Song.wav');
+    const before = { caught: null, drop: sha(drop) };
+    let done = false;
+    for (let i = 0; i < 540 && !done; i++) {
+      await wait(5000);
+      if (!before.caught && fs.existsSync(caught) && !sunoCatcher.isPending(caught)) before.caught = sha(caught);
+      const inbox = readJSON(path.join(findLibraryRoot(), 'data', 'autopilot', 'new-songs.json'), []);
+      const mine = inbox.filter((e) => e.sunoInfo);
+      if (i % 6 === 0) logf({ pipeline: pipeline.status().current, entries: mine.map((e) => ({ title: e.title, status: e.status, step: e.step })) });
+      done = mine.length >= 2 && mine.every((e) => ['done', 'error', 'duplicate'].includes(e.status)) && !pipeline.status().running;
+    }
+    const root = findLibraryRoot(); const lib = loadLibrary(root);
+    const rows = lib.report.filter((r) => r.suno).map((r) => ({ id: r.id, title: r.title, device_path: r.device_path, lufs: r.lufs, lyrics_source: r.lyrics_source, suno: r.suno, files: r.files.map((f) => f.rel), artist: r.meta.artist, lyrics: (r.lyricsDoc.lines || []).map((l) => l.text), doctor: readJSON(path.join(root, 'data', 'doctor', r.id + '.json'), null) }));
+    logf({ library: rows, inbox: readJSON(path.join(root, 'data', 'autopilot', 'new-songs.json'), []).filter((e) => e.sunoInfo), files: fs.readdirSync(dir),
+      originals: { caught: { before: before.caught, after: sha(caught) }, drop: { before: before.drop, after: sha(drop) } }, watcherState: readJSON(path.join(root, 'data', 'autopilot', 'suno-inbox.json'), null) });
+    await win.webContents.executeJavaScript("location.reload()"); await wait(5000);
+    await win.webContents.executeJavaScript("go('suno')"); await wait(4000); await shot('suno_after');
+    await win.webContents.executeJavaScript("go('autopilot')"); await wait(4000); await shot('suno_autopilot');
+    if (rows[0]) { await win.webContents.executeJavaScript(`go('reports', '${rows[0].id}')`); await wait(5000); await shot('suno_in_library'); }
+  } catch (e) { logf({ error: String(e.stack || e) }); }
+  try { server && server.close(); } catch { }
+  logf({ finished: true }); quitting = true; setTimeout(() => app.quit(), 2000);
+}

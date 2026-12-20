@@ -126,3 +126,16 @@ code{font-family:ui-monospace,Consolas,monospace}
 details>summary::-webkit-details-marker{display:none}
 
 .grid>*{min-width:0}
+
+/* Suno page: suno.com shown inside MusicPilot */
+main.suno-mode{padding:12px 16px 8px;overflow:hidden;display:flex;flex-direction:column}
+main.suno-mode>.sunowrap{flex:1;display:flex;flex-direction:column;min-height:0;gap:8px}
+.sunobar{display:flex;align-items:center;gap:6px}
+.sunobar .btn:disabled{opacity:.4}
+.sunoaddr{display:flex;align-items:center;gap:8px;background:#0f1219;border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-width:0;white-space:nowrap;overflow:hidden}
+.sunoaddr .sunourl{overflow:hidden;text-overflow:ellipsis}
+.sunonote{color:var(--muted);line-height:1.4}
+.sunoerr{background:#3a1d1d;border:1px solid #6b2f2f;border-radius:8px;padding:6px 10px}
+.sunohost{flex:1;min-height:200px;border:1px solid var(--line);border-radius:10px;background:#0b0d12;overflow:hidden}
+.sunostatus{min-height:22px;color:var(--muted);padding:2px 4px}
+.sunostatus.ok{color:#7fe0a5}.sunostatus.bad{color:#ff8f8f}

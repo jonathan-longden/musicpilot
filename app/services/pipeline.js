@@ -174,8 +174,11 @@ async function processEntry(entry) {
   if (!fs.existsSync(entry.path)) return setEntry(entry, { status: 'error', error: 'The file has moved or been deleted' });
   const report = readJSON(D('report.json'), []);
   const tags = await media.tags(entry.path).catch(() => ({})); const gen = entry.generated || null;
-  const su = gen ? { isSuno: false, isAI: true, tool: gen.engine || 'ACE-Step 1.5', created: gen.created, seed: gen.seed, id: null } : media.suno(tags);
-  const title = gen ? String(gen.songTitle).trim() : cleanTitle(tags.title || path.basename(entry.path, path.extname(entry.path)));
+  const sun = !gen && entry.sunoInfo ? entry.sunoInfo : null;   // from the Suno page / Suno inbox (sidecar lyrics, title, style)
+  const s = settings();
+  const su = gen ? { isSuno: false, isAI: true, tool: gen.engine || 'ACE-Step 1.5', created: gen.created, seed: gen.seed, id: null }
+    : sun ? (() => { const t = media.suno(tags); return { ...t, isSuno: true, created: sun.created || t.created, id: sun.id || t.id }; })() : media.suno(tags);
+  const title = gen ? String(gen.songTitle).trim() : cleanTitle((sun && sun.title) || tags.title || path.basename(entry.path, path.extname(entry.path)));
   const dupe = report.find((r) => normTitle(r.title) === normTitle(title) || (r.device_path || '').toLowerCase() === entry.path.toLowerCase());
   if (dupe) return setEntry(entry, { status: 'duplicate', title, songId: dupe.id, note: `Already in your library as "${dupe.title}". If this is a better-quality version (e.g. WAV), ask Claude to re-master from it.` });
   // only make things automatically for songs that look like yours (Suno file, or your artist tag); anything else waits for a tap
@@ -186,7 +189,7 @@ async function processEntry(entry) {
   const nums = fs.readdirSync(songsDir).map((f) => parseInt(f, 10)).filter((n) => !isNaN(n));
   const folderName = `${String((nums.length ? Math.max(...nums) : 0) + 1).padStart(2, '0')} - ${safeName(title)}`;
   const dir = path.join(songsDir, folderName); fs.mkdirSync(path.join(dir, 'artwork'), { recursive: true });
-  const artist = (() => { const c = {}; for (const r of report) { const a = readJSON(D('meta', r.id + '.json'), {}).artist; if (a) c[a] = (c[a] || 0) + 1; } return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || (tags.artist || '').replace(/\.tv$/i, '') || 'Artist'; })();
+  const artist = sun ? (s.artistName || 'wilbous') : (() => { const c = {}; for (const r of report) { const a = readJSON(D('meta', r.id + '.json'), {}).artist; if (a) c[a] = (c[a] || 0) + 1; } return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || (tags.artist || '').replace(/\.tv$/i, '') || 'Artist'; })();
   setEntry(entry, { title, songId: id, folder: dir });
 
   step('Measuring the audio', 0.05);
@@ -195,10 +198,10 @@ async function processEntry(entry) {
   const tech = analyse.technical(x, loud); const duration = L.duration || x.length / analyse.SR;
 
   // lyrics
-  const lyricsText = (gen ? gen.lyrics || '' : (tags['lyrics-eng'] || tags.lyrics || tags.unsyncedlyrics || tags['lyrics-xxx'] || '')).trim();
+  const lyricsText = (gen ? gen.lyrics || '' : sun && (sun.lyrics || sun.instrumental) ? sun.lyrics || '' : (tags['lyrics-eng'] || tags.lyrics || tags.unsyncedlyrics || tags['lyrics-xxx'] || '')).trim();
   let doc, lyrNote = '';
-  const s = settings();
-  if (s.autoLyrics !== false) {
+  if (sun && sun.instrumental) doc = { source: 'none', coverage: 0, lines: [] };   // instrumental: nothing to transcribe
+  if (!doc && s.autoLyrics !== false) {
     try {
       if (!modelReady()) { step('Downloading the free lyric-timing model (one time, about 250 MB)', 0.1); await ensureModel((p) => step('Downloading the free lyric-timing model (one time, about 250 MB)', 0.1 + p * 0.1)); }
       step('Timing the lyrics', 0.2);
@@ -217,8 +220,15 @@ async function processEntry(entry) {
   const hooks = analyse.hooks(energy, duration, doc.lines);
   const theme = chooseTheme(title, lyricsText || doc.lines.map((l) => l.text).join(' '), tempo, energy);
   const meta = { display_title: title, artist: gen ? gen.artist || artist : artist, artist_tag: tags.artist || '', theme, suno_created: gen ? null : su.created, suno_id: su.id, auto: true,
-    ...(gen ? { generated: { by: gen.madeBy, engine: gen.engine, take: gen.take, seed: gen.seed, style: gen.style, instrumental: gen.instrumental, sidecar: gen.sidecar, settings: gen.settings, created: gen.created } } : {}) };
+    ...(gen ? { generated: { by: gen.madeBy, engine: gen.engine, take: gen.take, seed: gen.seed, style: gen.style, instrumental: gen.instrumental, sidecar: gen.sidecar, settings: gen.settings, created: gen.created } } : {}),
+    ...(sun ? { suno: { source: sun.source || 'inbox', style: sun.style || '', description: sun.description || '', instrumental: !!sun.instrumental, sidecars: sun.sidecars || [], original: entry.path, other_formats: sun.others || [] } } : {}) };
   writeJSON(D('meta', id + '.json'), meta);
+  // Suno's own cover / video, if he downloaded them too: copied into the song folder (the inbox files are left alone)
+  if (sun) for (const [src, name] of [[sun.cover, 'suno cover'], [sun.video, 'suno video']]) {
+    if (!src || !fs.existsSync(src)) continue;
+    const to = path.join(name.endsWith('cover') ? path.join(dir, 'artwork') : dir, name + path.extname(src).toLowerCase());
+    try { if (!fs.existsSync(to)) fs.copyFileSync(src, to, fs.constants.COPYFILE_EXCL); } catch (e) { log(id, 'suno', 'copy skipped', e.message); }
+  }
 
   step('Making the release master', 0.47);
   const master = path.join(dir, 'release', `${safeName(title)} - release master.flac`);
@@ -250,7 +260,7 @@ async function processEntry(entry) {
     ['Rendering the 30 s Short', 'vertical_30s_tiktok_shorts.mp4', { mode: 'short', start: hooks['30s'].start, dur: hooks['30s'].end - hooks['30s'].start, W: 1080, H: 1920 }, 0.85, 0.07],
     ['Rendering the 15 s Short', 'vertical_15s_tiktok_shorts.mp4', { mode: 'short', start: hooks['15s'].start, dur: hooks['15s'].end - hooks['15s'].start, W: 1080, H: 1920 }, 0.92, 0.05],
   ];
-  for (const [label, file, o, p0, span] of vids) {
+  for (const [label, file, o, p0, span] of entry.noVideos ? [] : vids) {   // noVideos: AUTOPILOT "make videos" is switched off
     step(label, p0);
     const opts = { ...base, ...o };
     await encodeVideo({ out: path.join(dir, file), audio: master, start: o.start, dur: o.dur, fps: 30, short: o.mode === 'short', W: o.W, H: o.H },
@@ -265,6 +275,8 @@ async function processEntry(entry) {
   if (doc.source === 'artist' || doc.source === 'artist-untimed') improvements.push('Watch the lyric video once to check the automatic lyric timing');
   if (lyrNote) improvements.push(lyrNote);
   if (fixNote) improvements.push(fixNote);
+  if (entry.noVideos) improvements.push('Videos were not made because automatic videos are switched off in AUTOPILOT. Use "Re-make videos" in Video Studio when you want them.');
+  if (sun && !lyricsText && !sun.instrumental) improvements.push(doc.source === 'transcribed' ? 'No lyrics came with this Suno song: the lyrics shown were transcribed from the vocals, so check them in the Lyric Sync Editor.' : 'No lyrics came with this Suno song: add them in the Lyric Sync Editor, or put a .txt with the lyrics next to the song in the Suno inbox.');
   if (loud.tp > -1) improvements.push(`Original peaks at ${loud.tp.toFixed(1)} dBTP: use the release master (already fixed to −1.0 dBTP)`);
   improvements.push('Ask Claude for a full A&R review to get a score, genre and release advice');
   const fresh = readJSON(D('report.json'), []);
@@ -273,17 +285,18 @@ async function processEntry(entry) {
     lyrics_source: doc.source === 'artist' || doc.source === 'artist-untimed' ? 'artist' : doc.source === 'transcribed' ? 'transcribed' : '',
     language: doc.language || '', tempo, key: '', lufs: loud.lufs, true_peak: loud.tp, lra: loud.lra, score: null,
     ...tech, artistic: {}, artistic_total: null,
-    verdict: gen ? `Made by MusicPilot (${su.tool}, take ${gen.take}, seed ${gen.seed}). Lyric video, Shorts, artwork and release pack made automatically. Not reviewed yet.` : 'New song: lyric video, Shorts, artwork and release pack were made automatically. Not reviewed yet.',
+    verdict: sun ? `From Suno (${sun.source === 'suno-page' ? 'downloaded on the Suno page in MusicPilot' : 'Suno inbox'}). Measured, fixed${entry.noVideos ? '' : ' and given a lyric video, Shorts,'} artwork and release pack automatically. Not reviewed yet.` : gen ? `Made by MusicPilot (${su.tool}, take ${gen.take}, seed ${gen.seed}). Lyric video, Shorts, artwork and release pack made automatically. Not reviewed yet.` : 'New song: lyric video, Shorts, artwork and release pack were made automatically. Not reviewed yet.',
     tier: 'New — awaiting review', genre: '', mood: '', audience: '', strengths: [], weaknesses: [], improvements,
     summary: `Imported automatically on ${new Date().toLocaleDateString('en-GB')} from ${path.basename(entry.path)}. Measured checks only; no A&R review yet.`,
     hooks, rank: fresh.length + 1, folder_name: folderName, auto: true, imported: new Date().toISOString(),
     ...(gen ? { generated: { engine: su.tool, take: gen.take, seed: gen.seed, style: gen.style, by: gen.madeBy } } : {}),
+    ...(sun ? { suno: { source: sun.source || 'inbox', style: sun.style || '' } } : {}),
   });
   writeJSON(D('report.json'), fresh);
   setEntry(entry, { status: 'done', step: 'Done', progress: 1, done: new Date().toISOString(), lyricsSource: doc.source, note: lyrNote || undefined });
   onChange('library');
   log(id, 'auto', 'videos made', folderName);
-  notify('New song ready', `${title}: lyric video, two Shorts, artwork and release pack made. Nothing has been posted.`);
+  notify('New song ready', entry.noVideos ? `${title}: checked, fixed, artwork and release pack made. Nothing has been posted.` : `${title}: lyric video, two Shorts, artwork and release pack made. Nothing has been posted.`);
 }
 
 // Re-make the three videos (and caption files) for a song already in the library, e.g. after fixing its lyrics.
@@ -355,7 +368,20 @@ function importGenerated(file, gen) {
   inbox.push(entry); writeJSON(inboxPath(), inbox); log(gen.songTitle, 'songmaker', 'sent to the library', file); onChange();
   return enqueuePending() > 0;
 }
+// A song from Suno (downloaded on the Suno page, or put in the Suno inbox): straight into the import queue. It is his
+// song, so no "does this look like yours?" check. The inbox file is only read. Returns false when there is no library yet.
+function importSuno(file, info = {}) {
+  if (!ROOT) return false;
+  const inbox = readJSON(inboxPath(), []);
+  if (inbox.some((x) => x.path.toLowerCase() === file.toLowerCase())) return { queued: false, already: true };
+  const s = settings();
+  const sunoInfo = { source: info.source || 'inbox', title: info.title, lyrics: info.lyrics, style: info.style, description: info.description, instrumental: !!info.instrumental, created: info.created, id: info.id, cover: info.cover, video: info.video, sidecars: info.sidecars, others: info.others || [] };
+  const entry = { path: file, found: new Date().toISOString(), status: 'needs_review', title: cleanTitle(info.title || path.basename(file, path.extname(file))), force: true, sunoInfo, noVideos: s.autoVideos === false,
+    format: path.extname(file).slice(1).toUpperCase(), lyrics: info.lyrics || '', next: s.autoVideos === false ? 'MusicPilot is checking and fixing it (automatic videos are off).' : 'MusicPilot is checking it, fixing it and making its lyric video, Shorts, artwork and release pack.' };
+  inbox.push(entry); writeJSON(inboxPath(), inbox); log(entry.title, 'suno', 'sent to the library', file); onChange();
+  return { queued: enqueuePending() > 0, already: false };
+}
 function retry(p) { const inbox = readJSON(inboxPath(), []); const e = inbox.find((x) => x.path === p); if (!e) return false; e.status = 'needs_review'; e.force = true; delete e.error; delete e.note; writeJSON(inboxPath(), inbox); return enqueuePending() > 0; }
 function status() { return { running, current, queued: queue.map((q) => q.title || path.basename(q.path)), modelReady: ROOT ? modelReady() : false }; }
 
-module.exports = { init, enqueuePending, importGenerated, retry, remake, status, ensureModel, modelReady, _t: { cleanTitle, slug, safeName, chooseTheme, processEntry, writeTexts, srt, lrc } };
+module.exports = { init, enqueuePending, importGenerated, importSuno, retry, remake, status, ensureModel, modelReady, _t: { cleanTitle, slug, safeName, chooseTheme, processEntry, writeTexts, srt, lrc } };

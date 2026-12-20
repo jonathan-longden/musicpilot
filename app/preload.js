@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('mp', {
   doctor: { check: (f, id) => ipcRenderer.invoke('doc:check', f, id), fix: (f, id) => ipcRenderer.invoke('doc:fix', f, id), last: (id) => ipcRenderer.invoke('doc:last', id), already: (f, id) => ipcRenderer.invoke('doc:already', f, id), folder: (d) => ipcRenderer.invoke('doc:folder', d), pickFolder: () => ipcRenderer.invoke('doc:pickFolder') },
   song: { status: () => ipcRenderer.invoke('song:status'), install: () => ipcRenderer.invoke('song:install'), cancel: () => ipcRenderer.invoke('song:cancel'), generate: (r) => ipcRenderer.invoke('song:generate', r), another: (s) => ipcRenderer.invoke('song:another', s), takes: () => ipcRenderer.invoke('song:takes'), onEvent: (cb) => ipcRenderer.on('song:event', cb) },
   media: { master: (s, o) => ipcRenderer.invoke('media:master', s, o), toMp4: (s, o) => ipcRenderer.invoke('media:toMp4', s, o) },
+  suno: { show: (b) => ipcRenderer.invoke('suno:show', b), hide: () => ipcRenderer.invoke('suno:hide'), nav: (c) => ipcRenderer.invoke('suno:nav', c), info: () => ipcRenderer.invoke('suno:info'), openInbox: () => ipcRenderer.invoke('suno:openInbox'), onEvent: (cb) => ipcRenderer.on('suno:event', cb) },
   app: { settings: (p) => ipcRenderer.invoke('app:settings', p), update: () => ipcRenderer.invoke('app:update'), openUpdate: (u) => ipcRenderer.invoke('app:openUpdate', u) },
   sep: process.platform === 'win32' ? '\\' : '/',
 });

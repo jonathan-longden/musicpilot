@@ -116,6 +116,7 @@ VIEWS.accounts = async () => {
    <div class="card"><h2>App</h2>
     <label class="check" style="padding:6px 0"><input type="checkbox" id="sww" ${st.startWithWindows !== false ? 'checked' : ''}><span class="small">Start MusicPilot with Windows (in the tray), so AUTOPILOT keeps running</span></label>
     <label class="check" style="padding:6px 0"><input type="checkbox" id="ctt" ${st.closeToTray !== false ? 'checked' : ''}><span class="small">Closing the window keeps MusicPilot running in the tray</span></label>
+    <label class="check" style="padding:6px 0"><input type="checkbox" id="ssm" ${st.showSongMaker ? 'checked' : ''}><span class="small">Show local song maker (experimental)<br><span class="muted">"Make a song" on your own graphics card with ACE-Step. Hidden for now; worth trying again after a PC upgrade.</span></span></label>
     <div class="row" style="margin-top:10px"><span class="small grow">Version <b>${esc(st.version)}</b></span><button class="btn sm" id="upd">Check for updates</button></div><div class="small muted" id="updStat" style="margin-top:6px"></div>
     <label class="small b" style="display:block;margin-top:10px">Update channel (GitHub repository)<input id="repo" value="${esc(st.updateRepo ?? 'jonathan-longden/musicpilot')}" style="width:100%;margin-top:4px"></label></div>
   </div>`;
@@ -134,6 +135,7 @@ VIEWS.accounts = async () => {
   if ($('#ttTest')) $('#ttTest').onclick = async () => { const r = await window.mp.acct.ttCreator(); $('#ttStat').textContent = r.ok ? `OK · connected as ${r.info.display_name || 'your account'}` : r.error; };
   $('#sww').onchange = async (e) => { await window.mp.app.settings({ startWithWindows: e.target.checked }); await window.mp.ap.settings({ startWithWindows: e.target.checked }); };
   $('#ctt').onchange = (e) => window.mp.app.settings({ closeToTray: e.target.checked });
+  $('#ssm').onchange = async (e) => { const s = await window.mp.app.settings({ showSongMaker: e.target.checked }); applyMenuSettings(s); toast(e.target.checked ? '"Make a song" is back in the menu' : '"Make a song" hidden from the menu'); };
   $('#repo').onchange = (e) => window.mp.app.settings({ updateRepo: e.target.value.trim() });
   $('#upd').onclick = async () => { $('#updStat').textContent = 'Checking…'; const u = await window.mp.app.update(); $('#updStat').innerHTML = u.state === 'available' ? `Version ${esc(u.latest)} is available. <a href="#" id="getUpd" style="color:var(--accent)">Download the installer</a>` : esc(u.message || ''); if ($('#getUpd')) $('#getUpd').onclick = (e) => { e.preventDefault(); window.mp.app.openUpdate(u.url); }; };
 };
