@@ -32,8 +32,9 @@ const DIT_NAME = { 'dit-turbo': 'acestep-v15-turbo', 'dit-xl-turbo': 'acestep-v1
 const LM_NAME = { 'lm-0.6B': 'acestep-5Hz-lm-0.6B', 'lm-1.7B': 'acestep-5Hz-lm-1.7B', 'lm-4B': 'acestep-5Hz-lm-4B' };
 const BASE = ['vae', 'text-encoder'];
 
-// GTX 16-series (TU116/TU117, e.g. 1660 Ti): no tensor cores, and known for NaN / silent output in float16 in other AI
-// apps. ACE-Step uses float16 on every pre-Ampere card, so on these we check each take and fall back to float32.
+// GTX 16-series (TU116/TU117, e.g. 1660 Ti): no tensor cores, and ACE-Step's float16 gives NaN latents on them
+// (confirmed on his 1660 Ti, Dec 2026). So these cards run in float32 from the start; other pre-Ampere cards still
+// try float16 first and fall back to float32 (and remember it) if a take fails.
 const isGtx16 = (name) => /GTX\s*16\d\d/i.test(name || '');
 
 /** Pure planner: no hardware access, so it can be unit-tested with made-up cards. */
@@ -57,7 +58,7 @@ function choosePlan(hw = {}, remembered = {}) {
   // processor only: compress the song model (INT8) unless there is lots of RAM, so it fits in 16 GB next to Windows
   if (plan.device === 'cpu' && (!ramGB || ramGB < 24)) plan.quantization = 'int8_weight_only';
   if (gpu && gpu.compute && gpu.compute < 8) plan.checkEachTake = true;
-  if (gpu && isGtx16(gpu.name)) plan.checkEachTake = true;
+  if (gpu && isGtx16(gpu.name)) { plan.checkEachTake = true; plan.precision = 'fp32'; }
   if (gpu && remembered.fp32Gpus && remembered.fp32Gpus.includes(gpu.name)) plan.precision = 'fp32';
   // CPU offload needs room in normal memory: with less than 12 GB of RAM, skip the planner model on small cards
   if (plan.lm && plan.offloadToCpu && ramGB && ramGB < 12) { plan.lmComponent = null; plan.lm = null; plan.why += ' (Song planner left off: less than 12 GB of RAM.)'; }

@@ -20,12 +20,12 @@ test('4 GB card → tier1: 2B turbo, no song planner, INT8, everything parked in
   assert.deepEqual(p.components, ['vae', 'text-encoder', 'dit-turbo']);
 });
 
-test('6 GB card (his GTX 1660 Ti, 6144 MiB) → tier2: 2B turbo, no LM, INT8, full CPU offload, float16 checked each take', () => {
+test('6 GB card (his GTX 1660 Ti, 6144 MiB) → tier2: 2B turbo, no LM, INT8, full CPU offload, float32 from the start (float16 gives NaN on GTX 16)', () => {
   const hw = { gpus: gpu.parseNvidiaSmi('NVIDIA GeForce GTX 1660 Ti, 6144, 7.5, 566.36'), ramGB: 16 };
   assert.equal(hw.gpus[0].vramGB, 6); assert.equal(hw.gpus[0].compute, 7.5);
   const p = gpu.choosePlan(hw);
   assert.equal(p.tier, 'tier2'); assert.equal(p.lm, null); assert.equal(p.quantization, 'int8_weight_only');
-  assert.equal(p.offloadToCpu, true); assert.equal(p.offloadDitToCpu, true); assert.equal(p.checkEachTake, true); assert.equal(p.precision, 'auto');
+  assert.equal(p.offloadToCpu, true); assert.equal(p.offloadDitToCpu, true); assert.equal(p.checkEachTake, true); assert.equal(p.precision, 'fp32');
   assert.ok(gpu.isGtx16(hw.gpus[0].name));
   // after a bad float16 take on this card, MusicPilot remembers and goes straight to float32
   assert.equal(gpu.choosePlan(hw, { fp32Gpus: ['NVIDIA GeForce GTX 1660 Ti'] }).precision, 'fp32');

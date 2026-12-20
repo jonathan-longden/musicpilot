@@ -27,7 +27,7 @@ MusicPilot's own song generator: paste your lyrics, type a style, press **Genera
 |---|---|---|---|
 | no NVIDIA card / older than GTX 16 | 2B turbo | none | processor; INT8 if RAM < 24 GB |
 | up to 4 GB | 2B turbo | none | INT8, everything parked in RAM between steps |
-| **6 GB (GTX 1660 Ti)** | **2B turbo** | **none** | **INT8, full CPU offload, float16 checked every take** |
+| **6 GB (GTX 1660 Ti)** | **2B turbo** | **none** | **INT8, full CPU offload, float32 (float16 gives NaN on GTX 16 cards)** |
 | 8 GB | 2B turbo | 0.6B | INT8, CPU offload |
 | 12 GB | 2B turbo | 0.6B | INT8, CPU offload |
 | 16 GB | XL 4B turbo | 1.7B | INT8, CPU offload |

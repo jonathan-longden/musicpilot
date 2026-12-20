@@ -160,9 +160,15 @@ def generate(req):
     out = req['out']; save_dir = out + '.tmpdir'
     shutil.rmtree(save_dir, ignore_errors=True); os.makedirs(save_dir, exist_ok=True)
     try:
-        src, used, meta = one_take(req, save_dir)
-        ok, why, rms, secs = check_audio(src)
         retried = False
+        try:
+            src, used, meta = one_take(req, save_dir)
+            ok, why, rms, secs = check_audio(src)
+        except RuntimeError as e:
+            # ACE-Step raises 'NaN or Inf latents' itself when float16 overflows (pre-Ampere cards): treat like a bad take
+            if 'nan or inf' not in str(e).lower() or STATE.get('device') != 'cuda' or STATE['fp32']:
+                raise
+            src, ok, why = None, False, 'broken (float16 gave NaN numbers)'
         if not ok and STATE.get('device') == 'cuda' and not STATE['fp32']:
             # known float16 problem on some cards (e.g. GTX 1660 Ti): reload in full precision and try once more
             emit(event='fp32-fallback', reason=why)
