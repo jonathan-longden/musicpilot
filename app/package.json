@@ -1,15 +1,15 @@
 {
   "name": "musicpilot-ai",
   "productName": "MusicPilot AI",
-  "version": "1.3.0",
-  "description": "AI music quality control, one-click song fixing, lyric video, release studio and AUTOPILOT publisher",
+  "version": "1.4.0",
+  "description": "AI music quality control, your own local song generator, one-click song fixing, lyric video, release studio and AUTOPILOT publisher",
   "main": "main.js",
   "author": "MusicPilot",
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test --test-concurrency=1 test/doctor.test.js",
+    "test": "node --test --test-concurrency=1 test/doctor.test.js test/songmaker.test.js",
     "dist": "electron-builder --win nsis --publish never"
   },
   "devDependencies": {
@@ -29,6 +29,8 @@
       "!RECOVERED.md",
       "!BUILDING.md",
       "!OVERNIGHT-NOTES.md",
+      "!MAKE-A-SONG.md",
+      "!engine/tools${/*}",
       "!package-lock.json"
     ],
     "extraResources": [

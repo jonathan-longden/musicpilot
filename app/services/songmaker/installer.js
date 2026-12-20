@@ -77,6 +77,7 @@ async function downloadOne(item, dest, { signal, onBytes, fetchImpl, tries = 6 }
     } catch (e) {
       lastErr = e;
       if (signal && signal.aborted) throw new EngineError('Download paused. Press Try again to carry on.');
+      if (e.status === 401 || e.status === 403) throw new EngineError(`The download server refused the connection (error ${e.status}). If you use a VPN, firewall or a web filter in your antivirus, let MusicPilot reach huggingface.co, download.pytorch.org, files.pythonhosted.org and github.com, then press Try again.`, item.url);
       if (e.status && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) throw new EngineError(`A file the song engine needs is no longer available (${path.basename(dest)}, error ${e.status}). An update to MusicPilot will fix this.`, item.url);
       if (attempt === tries) throw e;
       await sleep(Math.min(30000, 1500 * 2 ** attempt));
@@ -116,7 +117,8 @@ function createInstaller({ root, platform = process.platform, manifest = null, f
   function componentInstalled(st, cid) {
     const c = M.models[cid]; if (!c) return false;
     if (!st.models || st.models[cid] !== c.revision) return false;
-    return c.files.every((f) => { try { return fs.statSync(path.join(P.ckpt, c.dir, f.path)).size === f.size; } catch { return false; } });
+    // ACE-Step re-syncs the small model-code .py files in the checkpoint folders itself, so only their presence is checked
+    return c.files.every((f) => { try { const sz = fs.statSync(path.join(P.ckpt, c.dir, f.path)).size; return /\.py$/.test(f.path) || sz === f.size; } catch { return false; } });
   }
   function runtimeInstalled(st = readState()) {
     return st.layout === ENGINE_LAYOUT && st.python === M.python.sha256 && st.wheels === wheelsKey() && st.acestep === M.acestep.commit && fs.existsSync(pyExe())

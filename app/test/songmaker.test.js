@@ -151,6 +151,10 @@ test('installer works out sizes per part and what is already there', () => {
   ins.writeState({ models: { vae: 'r1' } });
   assert.equal(ins.sizes(['vae', 'dit-turbo']).byPart.vae, undefined);
   assert.equal(ins.componentInstalled('vae'), true); assert.equal(ins.componentInstalled('dit-turbo'), false);
+  // ACE-Step rewrites the small model-code .py files itself: that must not make MusicPilot think the model is missing
+  manifest.models.vae.files.push({ path: 'modeling.py', size: 10, url: 'http://x/py', sha256: null });
+  fs.writeFileSync(path.join(root, 'checkpoints', 'vae', 'modeling.py'), 'a different, re-synced file');
+  assert.equal(ins.componentInstalled('vae'), true);
 });
 
 test('the real manifests are complete and pinned (sizes, checksums, MIT weights)', () => {

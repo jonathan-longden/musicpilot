@@ -151,6 +151,7 @@ def one_take(req, save_dir):
         arr = tensor.float().cpu().numpy(); arr = arr.T if arr.ndim == 2 and arr.shape[0] <= 2 else arr
         src = os.path.join(save_dir, 'take.wav'); sf.write(src, arr, sr, subtype='FLOAT')
     meta = {k: v for k, v in (res.extra_outputs or {}).items() if isinstance(v, (str, int, float, bool)) and k in ('bpm', 'keyscale', 'timesignature', 'duration')}
+    meta['steps'] = steps
     return src, a.get('params') or {}, meta
 
 
@@ -176,7 +177,7 @@ def generate(req):
         shutil.move(src, out)
         emit(event='done', id=req.get('id'), out=out, seconds=round(time.time() - t0, 1), audioSeconds=round(secs, 2), rms=round(rms, 5),
              precision='float32' if STATE['fp32'] else str(STATE['dit'].dtype).replace('torch.', ''), device=STATE.get('device'),
-             fp32Fallback=retried, seed=int(req['seed']), steps=int(req.get('steps') or 0), meta=meta)
+             fp32Fallback=retried, seed=int(req['seed']), steps=meta.get('steps'), meta=meta)
     finally:
         shutil.rmtree(save_dir, ignore_errors=True)
 

@@ -14,6 +14,8 @@ const updater = require('./services/updater');
 const pipeline = require('./services/pipeline');
 const workerhost = require('./services/workerhost');
 const doctor = require('./services/doctor');
+const { createSongMaker } = require('./services/songmaker');
+let songmaker = null, songHook = null;
 if (process.env.MP_USERDATA) app.setPath('userData', process.env.MP_USERDATA);   // tests only
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
@@ -183,11 +185,17 @@ app.whenReady().then(() => {
     autopilot.start(root, { notify, onChange: changed, onNewSongs: () => pipeline.enqueuePending(), defaultRoots: [app.getPath('music'), app.getPath('downloads')] });
     if (process.env.MP_AUTOTEST) autoTest(root);
   }
+  songmaker = createSongMaker({
+    userData: app.getPath('userData'), getRoot: findLibraryRoot, pipeline: root ? pipeline : null, media, notify,
+    log: (...a) => { try { if (root) autopilot.log(...a); } catch { } },
+    onEvent: (ev) => { if (win && !win.isDestroyed()) win.webContents.send('song:event', ev); if (songHook) songHook(ev); },
+  });
+  if (process.env.MP_SONGTEST) songTest(process.env.MP_SONGTEST);
   const st = readSettings();
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: st.startWithWindows !== false, args: ['--hidden'] });
   setTimeout(async () => { const u = await updater.check(st.updateRepo ?? 'jonathan-longden/musicpilot'); if (u.state === 'available') notify('MusicPilot update available', `Version ${u.latest} is ready. Open Settings to download it.`); }, 15000);
 });
-app.on('before-quit', () => { quitting = true; });
+app.on('before-quit', () => { quitting = true; try { songmaker && songmaker.stop(); } catch { } });
 app.on('window-all-closed', () => { });
 
 // ---------- accounts ----------
@@ -215,6 +223,47 @@ ipcMain.handle('media:toMp4', safe(async (src, out) => ({ file: await media.toMp
 ipcMain.handle('app:settings', (_e, patch) => { const s = { ...readSettings(), ...(patch || {}) }; if (patch) writeSettings(s); return { ...s, version: app.getVersion() }; });
 ipcMain.handle('app:update', async () => updater.check(readSettings().updateRepo ?? 'jonathan-longden/musicpilot'));
 ipcMain.handle('app:openUpdate', (_e, u) => updater.open(u));
+
+// ---------- make a song (local ACE-Step) ----------
+ipcMain.handle('song:status', async () => songmaker.status());
+ipcMain.handle('song:install', () => { songmaker.install().catch(() => { }); return true; });   // progress and errors arrive as song:event
+ipcMain.handle('song:cancel', () => { songmaker.cancelInstall(); return true; });
+ipcMain.handle('song:generate', safe(async (req) => ({ ...songmaker.generate({ ...req, artist: (() => { try { return autopilot.settings().artistName || readSettings().artistName || 'wilbous'; } catch { return readSettings().artistName || 'wilbous'; } })() }) })));
+ipcMain.handle('song:another', safe(async (sidecar) => ({ ...songmaker.anotherVersion(sidecar) })));
+ipcMain.handle('song:takes', () => { try { return songmaker.takes(); } catch { return []; } });
+
+// developer / CI test: set up the engine, make one short take and let it go through the whole import (only when MP_SONGTEST is set)
+async function songTest(out) {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const logf = (o) => fs.appendFileSync(path.join(out, 'songtest.jsonl'), JSON.stringify({ t: new Date().toISOString(), ...o }) + '\n');
+  fs.mkdirSync(out, { recursive: true });
+  try {
+    await new Promise((r) => win.webContents.once('did-finish-load', r)); await wait(2000);
+    await win.webContents.executeJavaScript("go('song')"); await wait(6000);
+    fs.writeFileSync(path.join(out, 'song_installing.png'), (await win.webContents.capturePage()).toPNG());
+    let last = 0;
+    await songmaker.install((p) => { if (Date.now() - last > 20000) { last = Date.now(); logf({ install: p.phase, label: p.label, done: p.done, total: p.total, speed: p.speed }); } });
+    logf({ installed: await songmaker.status() });
+    await win.webContents.executeJavaScript("go('song')"); await wait(4000);
+    fs.writeFileSync(path.join(out, 'song_ready.png'), (await win.webContents.capturePage()).toPNG());
+    let result = null; const done = new Promise((resolve) => { songHook = (ev) => { if (ev.type === 'take' || ev.type === 'failed') resolve(ev); }; });
+    songmaker.generate({ title: 'CI Test Song', style: 'upbeat country, male vocals', lyrics: '[Verse]\nDriving down a dusty road tonight\nSinging every word I know by heart', duration: +(process.env.MP_TAKE_SECONDS || 12), artist: 'wilbous' });
+    await wait(5000); await win.webContents.executeJavaScript("go('song')"); await wait(3000);
+    fs.writeFileSync(path.join(out, 'song_generating.png'), (await win.webContents.capturePage()).toPNG());
+    result = await done; logf({ take: result });
+    if (result.type === 'take') {
+      // wait for the library import (analysis, lyric timing, Song Doctor, artwork, videos)
+      for (let i = 0; i < 360; i++) { const s = pipeline.status(); if (!s.running && !s.queued.length && i > 3) break; if (i % 6 === 0) logf({ pipeline: s.current }); await wait(5000); }
+      const root = findLibraryRoot(); const lib = loadLibrary(root);
+      const r = lib.report.find((x) => x.generated); logf({ library: r ? { id: r.id, title: r.title, generated: r.generated, folder: r.folder, files: r.files.map((f) => f.rel), doctor: readJSON(path.join(root, 'data', 'doctor', r.id + '.json'), null) } : null, inbox: readJSON(path.join(root, 'data', 'autopilot', 'new-songs.json'), []) });
+      await win.webContents.executeJavaScript("location.reload()"); await wait(5000);
+      await win.webContents.executeJavaScript("go('song')"); await wait(4000);
+      fs.writeFileSync(path.join(out, 'song_done.png'), (await win.webContents.capturePage()).toPNG());
+      if (r) { await win.webContents.executeJavaScript(`go('reports', '${r.id}')`); await wait(6000); fs.writeFileSync(path.join(out, 'song_in_library.png'), (await win.webContents.capturePage()).toPNG()); }
+    }
+  } catch (e) { logf({ error: String(e.stack || e) }); }
+  logf({ finished: true }); quitting = true; songmaker.stop(); setTimeout(() => app.quit(), 3000);
+}
 
 // ---------- song doctor: one-click "Fix it" ----------
 // Fixed copies go in a "MusicPilot fixed" folder: inside the song's library folder for library songs, otherwise next to

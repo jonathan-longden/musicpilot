@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('mp', {
   auto: { status: () => ipcRenderer.invoke('auto:status'), retry: (p) => ipcRenderer.invoke('auto:retry', p), scan: () => ipcRenderer.invoke('auto:scan'), remake: (id) => ipcRenderer.invoke('auto:remake', id) },
   fix: { list: (id) => ipcRenderer.invoke('fix:list', id), apply: (id) => ipcRenderer.invoke('fix:apply', id) },
   doctor: { check: (f, id) => ipcRenderer.invoke('doc:check', f, id), fix: (f, id) => ipcRenderer.invoke('doc:fix', f, id), last: (id) => ipcRenderer.invoke('doc:last', id), already: (f, id) => ipcRenderer.invoke('doc:already', f, id), folder: (d) => ipcRenderer.invoke('doc:folder', d), pickFolder: () => ipcRenderer.invoke('doc:pickFolder') },
+  song: { status: () => ipcRenderer.invoke('song:status'), install: () => ipcRenderer.invoke('song:install'), cancel: () => ipcRenderer.invoke('song:cancel'), generate: (r) => ipcRenderer.invoke('song:generate', r), another: (s) => ipcRenderer.invoke('song:another', s), takes: () => ipcRenderer.invoke('song:takes'), onEvent: (cb) => ipcRenderer.on('song:event', cb) },
   media: { master: (s, o) => ipcRenderer.invoke('media:master', s, o), toMp4: (s, o) => ipcRenderer.invoke('media:toMp4', s, o) },
   app: { settings: (p) => ipcRenderer.invoke('app:settings', p), update: () => ipcRenderer.invoke('app:update'), openUpdate: (u) => ipcRenderer.invoke('app:openUpdate', u) },
   sep: process.platform === 'win32' ? '\\' : '/',
