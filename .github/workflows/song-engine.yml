@@ -1,0 +1,38 @@
+# "Make a song" engine (ACE-Step 1.5, free and local).
+# - manifest: pins every download the app makes on first use (Python, PyTorch wheels, ACE-Step code, model files) with sizes and checksums
+# - generate-windows: on a real Windows PC in the cloud (no graphics card), lets the app's own installer download and set up
+#   everything exactly as it would on Jonathan's PC, makes a short song on the CPU, and runs it through the Song Doctor
+name: Song engine
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'manifest, generate or both'
+        default: both
+  push:
+    branches: [make-a-song]
+    paths: ['app/engine/**', 'app/services/songmaker/**', 'app/test/songmaker*.js', '.github/workflows/song-engine.yml']
+
+permissions:
+  contents: read
+
+env:
+  ACE_COMMIT: 2e59c9d00d62c86ddb3d3b779203a20663f001f7
+
+jobs:
+  manifest:
+    if: github.event_name == 'workflow_dispatch' && (inputs.job == 'manifest' || inputs.job == 'both')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: astral-sh/setup-uv@v6
+      - name: Build manifests (Windows for the app, Linux for the CI test)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          python app/engine/tools/make_manifest.py --ace-commit $ACE_COMMIT --platform windows --out manifest-win.json | tee -a $GITHUB_STEP_SUMMARY
+          python app/engine/tools/make_manifest.py --ace-commit $ACE_COMMIT --platform linux --out manifest-linux.json | tee -a $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with: { name: engine-manifest, path: 'manifest-*.json' }

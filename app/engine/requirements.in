@@ -1,0 +1,26 @@
+# What MusicPilot's song maker needs from ACE-Step 1.5 for local generation (inference only: no web UI, no training).
+# Versions come from ACE-Step's own uv.lock (constraints.txt), so they match what ACE-Step tests on Windows.
+torch==2.7.1+cu128
+torchaudio==2.7.1+cu128
+transformers
+diffusers
+accelerate
+safetensors
+huggingface-hub
+tokenizers
+numpy
+scipy
+soundfile
+loguru
+einops
+numba
+vector-quantize-pytorch
+torchao
+toml
+pyyaml
+tqdm
+rich
+peft
+pytorch-wavelets
+pywavelets
+diskcache
