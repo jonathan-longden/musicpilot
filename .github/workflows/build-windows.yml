@@ -119,6 +119,7 @@ jobs:
             gh release create $tag $exe.FullName --repo $env:GITHUB_REPOSITORY --draft --prerelease --target $env:GITHUB_SHA --title "MusicPilot AI $ver (test build: $what)" --notes "Test build from the $env:GITHUB_REF_NAME branch. Download the .exe below and run it. Not published: only you can see this draft."
           } else {
             gh release upload $tag $exe.FullName --repo $env:GITHUB_REPOSITORY --clobber
+            gh release edit $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA
           }
           $global:LASTEXITCODE = 0
 
