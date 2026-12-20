@@ -168,6 +168,7 @@ test('the real manifests are complete and pinned (sizes, checksums, MIT weights)
       assert.ok(m.models[c].files.every((x) => x.size > 0 && x.url.includes(m.models[c].revision)));
       assert.ok(m.models[c].files.filter((x) => /safetensors$/.test(x.path)).every((x) => /^[0-9a-f]{64}$/.test(x.sha256)), c + ' weights must be checksummed');
     }
+    assert.ok(!m.wheels.find((w) => w.package === 'soundfile').name.endsWith('none-any.whl'), 'soundfile must be the wheel that includes libsndfile');
     if (f === 'manifest-win.json') assert.ok(m.wheels.find((w) => w.package === 'torch').name.includes('cu128') && m.wheels.every((w) => /win_amd64|none-any/.test(w.name)));
   }
 });

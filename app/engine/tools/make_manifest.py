@@ -95,8 +95,9 @@ def wheels(platform, uvlock, pyproject, req_in):
         ws = [w for w in ws if ok(w)]
         if not ws:
             raise SystemExit(f'no usable wheel for {p["name"]} {p.get("version")}')
-        # prefer the most specific (cp311 over abi3 over py3-none-any)
-        ws.sort(key=lambda w: (0 if '-cp311-' in w['url'] else 1 if 'abi3' in w['url'] else 2))
+        # prefer the most specific: cp311 > abi3 > platform wheel of a pure package (e.g. soundfile's win_amd64 wheel
+        # carries libsndfile.dll) > any
+        ws.sort(key=lambda w: (0 if '-cp311-' in w['url'] else 1 if 'abi3' in w['url'] else 3 if w['url'].endswith('none-any.whl') else 2))
         w = ws[0]
         name = w.get('name') or urllib.request.unquote(w['url'].rsplit('/', 1)[-1].split('#')[0])
         size = w.get('size') or head_size(w['url'])
