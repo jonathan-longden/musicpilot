@@ -15,3 +15,8 @@ The installer appears in `app/dist/`.
 Tests: `npm test` makes broken test songs with ffmpeg (too loud, clipped, too quiet, long silence, DC offset, mono, 22 kHz,
 lopsided, out of phase, stops dead, small cover) and checks the measured numbers after "Fix it".
 Set `MP_FFMPEG` to use a particular ffmpeg, and `MP_TEST_SUMMARY=folder` to keep a before/after summary.
+
+Make a song (1.4.0): the song engine is NOT in the installer. The app downloads it on first use, from the pinned list in
+`engine/manifest-win.json`. To refresh that list (e.g. a newer ACE-Step commit), run the **Song engine** workflow with
+`job = manifest` (it commits the new manifests). The `song-test-windows` job then checks a real first-use set-up and a take.
+Model weights and large binaries are never committed.
