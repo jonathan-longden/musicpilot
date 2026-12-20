@@ -118,22 +118,24 @@ function writeTexts(c) {
   const lyr = doc.lines.length ? doc.lines.map((l) => l.text).join('\n') : '';
   const tag = '#' + title.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   const hashtags = [tag, '#' + artist.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), '#newmusic', '#lyricvideo', '#originalsong'].join(' ');
-  const aiLine = su.isSuno ? 'Made with AI-assisted music tools (Suno). Visuals are original.' : 'Visuals are original.';
+  const aiLine = su.isSuno ? 'Made with AI-assisted music tools (Suno). Visuals are original.' : su.isAI ? `Made with AI music tools (${su.tool}). Visuals are original.` : 'Visuals are original.';
+  const isAI = !!(su.isSuno || su.isAI);
   const lyrNote = doc.source === 'artist' ? '' : doc.source === 'transcribed' ? '\n(Lyrics transcribed automatically: check them in the Lyric Sync Editor before posting.)' : '';
   const soc = path.join(dir, 'social'); fs.mkdirSync(soc, { recursive: true });
   fs.writeFileSync(path.join(soc, 'youtube.txt'),
-    `YOUTUBE — FULL LYRIC VIDEO\nVideo file: ../full_youtube_16x9.mp4\nThumbnail:  ../artwork/youtube_thumbnail_1280x720.jpg\nCaptions:   captions_youtube.srt (upload as subtitles)\n\nTITLE:\n${artist} – ${title} (Official Lyric Video)\n\nDESCRIPTION:\n🎵 ${title} by ${artist}${lyr ? '\nLyrics below 👇\n\n' + lyr : ''}\n\n${aiLine}\n${hashtags}${lyrNote}\n\nTAGS:\n${title}, ${artist}, ${title} lyrics, ${title} lyric video, lyric video, new music, original song\n\nSETTINGS: Category Music · Not made for kids${su.isSuno ? ' · Altered/synthetic content: YES (AI-generated audio)' : ''}\n\nWritten automatically by MusicPilot. Edit anything you like before it's posted.\n`);
+    `YOUTUBE — FULL LYRIC VIDEO\nVideo file: ../full_youtube_16x9.mp4\nThumbnail:  ../artwork/youtube_thumbnail_1280x720.jpg\nCaptions:   captions_youtube.srt (upload as subtitles)\n\nTITLE:\n${artist} – ${title} (Official Lyric Video)\n\nDESCRIPTION:\n🎵 ${title} by ${artist}${lyr ? '\nLyrics below 👇\n\n' + lyr : ''}\n\n${aiLine}\n${hashtags}${lyrNote}\n\nTAGS:\n${title}, ${artist}, ${title} lyrics, ${title} lyric video, lyric video, new music, original song\n\nSETTINGS: Category Music · Not made for kids${isAI ? ' · Altered/synthetic content: YES (AI-generated audio)' : ''}\n\nWritten automatically by MusicPilot. Edit anything you like before it's posted.\n`);
   for (const k of ['30s', '15s']) {
     const h = hooks[k]; const hookLine = (h.first_line || '').replace(/[,.;:!?]+$/, '');
     const caps = [hookLine || `${title} 🎵`, `New from ${artist}: ${title}`, `${title} 🔊 full lyric video on the channel`];
     fs.writeFileSync(path.join(soc, `shorts_tiktok_${k}.txt`),
-      `YOUTUBE SHORTS + TIKTOK — ${k} clip\nVideo file: ../vertical_${k}_tiktok_shorts.mp4   (1080×1920)\nSection used: ${h.start.toFixed(1)}s – ${h.end.toFixed(1)}s${h.first_line ? `  (starts on: "${h.first_line}")` : ''}\n\nCAPTION OPTIONS:\n${caps.map((x, i) => `  ${i + 1}. ${x}`).join('\n')}\n\nHASHTAGS:\n${hashtags} #shorts #fyp\n\nSHORTS TITLE: ${title} 🎵 ${tag} #shorts\n${su.isSuno ? 'TIKTOK SETTING: switch on the "AI-generated content" label.\n' : ''}\nWritten automatically by MusicPilot. Edit anything you like before it's posted.\n`);
+      `YOUTUBE SHORTS + TIKTOK — ${k} clip\nVideo file: ../vertical_${k}_tiktok_shorts.mp4   (1080×1920)\nSection used: ${h.start.toFixed(1)}s – ${h.end.toFixed(1)}s${h.first_line ? `  (starts on: "${h.first_line}")` : ''}\n\nCAPTION OPTIONS:\n${caps.map((x, i) => `  ${i + 1}. ${x}`).join('\n')}\n\nHASHTAGS:\n${hashtags} #shorts #fyp\n\nSHORTS TITLE: ${title} 🎵 ${tag} #shorts\n${isAI ? 'TIKTOK SETTING: switch on the "AI-generated content" label.\n' : ''}\nWritten automatically by MusicPilot. Edit anything you like before it's posted.\n`);
   }
   if (doc.lines.length) fs.writeFileSync(path.join(soc, 'captions_youtube.srt'), srt(doc.lines));
   const rel = path.join(dir, 'release'); fs.mkdirSync(rel, { recursive: true });
   if (lyricsText || doc.lines.length) fs.writeFileSync(path.join(rel, 'lyrics.txt'), (lyricsText ? lyricsText.trim() : lyr) + '\n');
   if (doc.lines.length) fs.writeFileSync(path.join(rel, 'lyrics_synced.lrc'), lrc(doc.lines, title, artist));
   const blockers = [
+    su.isAI ? `RIGHTS: made on your own PC by MusicPilot with ${su.tool} on ${String(su.created || '').slice(0, 10)}. ACE-Step's code and model weights are MIT-licensed and its model card allows commercial use of the music. Check your distributor's AI rules before release.` :
     su.created ? `RIGHTS: made in Suno on ${su.created.slice(0, 10)}. Only songs made while you were on a paid plan (Pro/Premier) can be released commercially.` : 'RIGHTS: this file has no Suno creation date. Confirm you hold commercial rights (made on a paid Suno plan) before release.',
     'CREDITS: enter your legal name as songwriter on the Spotify Release page (MusicPilot does not invent credits).',
     doc.source === 'artist' ? 'LYRICS: your own lyrics from the file, timed automatically. Watch the video once to check the timing.' : doc.source === 'transcribed' ? 'LYRICS: transcribed from the audio. Proof-read them in the Lyric Sync Editor before submitting.' : 'LYRICS: none found. Add them in the Lyric Sync Editor if the song has vocals.',
@@ -143,7 +145,8 @@ function writeTexts(c) {
     release_type: 'Single', title, version: '', primary_artist: artist, featured_artists: [], songwriters: '[REQUIRED — your legal name]', composers: '[REQUIRED — your legal name]',
     producer: '', label: '', genre_primary: '', language: doc.language || '', explicit: false, duration: mmss(duration), bpm: tempo, key: '',
     isrc: '[assigned free by distributor]', upc: '[assigned free by distributor]', suggested_release_date: 'AUTOPILOT sets it once you approve the song', preview_start_seconds: hooks['30s'].start,
-    ai_disclosure: { ai_generated: !!su.isSuno, tool: su.isSuno ? 'Suno' : '', song_link: su.id ? `https://suno.com/song/${su.id}` : '[add link to the song in your Suno library]', created: su.created || null },
+    ai_disclosure: su.isAI ? { ai_generated: true, tool: su.tool, made_by: 'MusicPilot AI on your PC (local, free)', seed: su.seed, created: su.created || null }
+      : { ai_generated: !!su.isSuno, tool: su.isSuno ? 'Suno' : '', song_link: su.id ? `https://suno.com/song/${su.id}` : '[add link to the song in your Suno library]', created: su.created || null },
     audio_file: path.basename(master), artwork_file: 'cover_3000x3000.jpg', lyrics_file: 'lyrics.txt', synced_lyrics_file: 'lyrics_synced.lrc',
     mastering: { processing: 'two-pass loudness normalisation', before: loud.before, after: loud.after },
     score: null, tier: 'New — awaiting review', blockers, status: 'Prepared — NOT uploaded', made_automatically: new Date().toISOString(),
@@ -170,8 +173,9 @@ async function processEntry(entry) {
   step('Reading the song');
   if (!fs.existsSync(entry.path)) return setEntry(entry, { status: 'error', error: 'The file has moved or been deleted' });
   const report = readJSON(D('report.json'), []);
-  const tags = await media.tags(entry.path).catch(() => ({})); const su = media.suno(tags);
-  const title = cleanTitle(tags.title || path.basename(entry.path, path.extname(entry.path)));
+  const tags = await media.tags(entry.path).catch(() => ({})); const gen = entry.generated || null;
+  const su = gen ? { isSuno: false, isAI: true, tool: gen.engine || 'ACE-Step 1.5', created: gen.created, seed: gen.seed, id: null } : media.suno(tags);
+  const title = gen ? String(gen.songTitle).trim() : cleanTitle(tags.title || path.basename(entry.path, path.extname(entry.path)));
   const dupe = report.find((r) => normTitle(r.title) === normTitle(title) || (r.device_path || '').toLowerCase() === entry.path.toLowerCase());
   if (dupe) return setEntry(entry, { status: 'duplicate', title, songId: dupe.id, note: `Already in your library as "${dupe.title}". If this is a better-quality version (e.g. WAV), ask Claude to re-master from it.` });
   // only make things automatically for songs that look like yours (Suno file, or your artist tag); anything else waits for a tap
@@ -191,7 +195,7 @@ async function processEntry(entry) {
   const tech = analyse.technical(x, loud); const duration = L.duration || x.length / analyse.SR;
 
   // lyrics
-  const lyricsText = (tags['lyrics-eng'] || tags.lyrics || tags.unsyncedlyrics || tags['lyrics-xxx'] || '').trim();
+  const lyricsText = (gen ? gen.lyrics || '' : (tags['lyrics-eng'] || tags.lyrics || tags.unsyncedlyrics || tags['lyrics-xxx'] || '')).trim();
   let doc, lyrNote = '';
   const s = settings();
   if (s.autoLyrics !== false) {
@@ -212,7 +216,8 @@ async function processEntry(entry) {
   writeJSON(D('analysis', id + '.json'), { energy_1s: energy, segments_s: [] });
   const hooks = analyse.hooks(energy, duration, doc.lines);
   const theme = chooseTheme(title, lyricsText || doc.lines.map((l) => l.text).join(' '), tempo, energy);
-  const meta = { display_title: title, artist, artist_tag: tags.artist || '', theme, suno_created: su.created, suno_id: su.id, auto: true };
+  const meta = { display_title: title, artist: gen ? gen.artist || artist : artist, artist_tag: tags.artist || '', theme, suno_created: gen ? null : su.created, suno_id: su.id, auto: true,
+    ...(gen ? { generated: { by: gen.madeBy, engine: gen.engine, take: gen.take, seed: gen.seed, style: gen.style, instrumental: gen.instrumental, sidecar: gen.sidecar, settings: gen.settings, created: gen.created } } : {}) };
   writeJSON(D('meta', id + '.json'), meta);
 
   step('Making the release master', 0.47);
@@ -268,10 +273,11 @@ async function processEntry(entry) {
     lyrics_source: doc.source === 'artist' || doc.source === 'artist-untimed' ? 'artist' : doc.source === 'transcribed' ? 'transcribed' : '',
     language: doc.language || '', tempo, key: '', lufs: loud.lufs, true_peak: loud.tp, lra: loud.lra, score: null,
     ...tech, artistic: {}, artistic_total: null,
-    verdict: 'New song: lyric video, Shorts, artwork and release pack were made automatically. Not reviewed yet.',
+    verdict: gen ? `Made by MusicPilot (${su.tool}, take ${gen.take}, seed ${gen.seed}). Lyric video, Shorts, artwork and release pack made automatically. Not reviewed yet.` : 'New song: lyric video, Shorts, artwork and release pack were made automatically. Not reviewed yet.',
     tier: 'New — awaiting review', genre: '', mood: '', audience: '', strengths: [], weaknesses: [], improvements,
     summary: `Imported automatically on ${new Date().toLocaleDateString('en-GB')} from ${path.basename(entry.path)}. Measured checks only; no A&R review yet.`,
     hooks, rank: fresh.length + 1, folder_name: folderName, auto: true, imported: new Date().toISOString(),
+    ...(gen ? { generated: { engine: su.tool, take: gen.take, seed: gen.seed, style: gen.style, by: gen.madeBy } } : {}),
   });
   writeJSON(D('report.json'), fresh);
   setEntry(entry, { status: 'done', step: 'Done', progress: 1, done: new Date().toISOString(), lyricsSource: doc.source, note: lyrNote || undefined });
@@ -340,7 +346,16 @@ function enqueuePending() {
   if (n) { writeJSON(inboxPath(), inbox.map((e) => queue.some((q) => q.path === e.path) ? { ...e, status: 'queued' } : e)); onChange(); pump(); }
   return n;
 }
+// A take from "Make a song": straight into the import queue (it is his song, so no "does this look like yours?" check).
+function importGenerated(file, gen) {
+  if (!ROOT) return false;
+  const inbox = readJSON(inboxPath(), []);
+  if (inbox.some((x) => x.path.toLowerCase() === file.toLowerCase())) return false;
+  const entry = { path: file, found: new Date().toISOString(), status: 'needs_review', title: gen.songTitle, force: true, generated: gen, format: 'FLAC', next: 'MusicPilot is checking it, fixing it and making its lyric video, Shorts, artwork and release pack.' };
+  inbox.push(entry); writeJSON(inboxPath(), inbox); log(gen.songTitle, 'songmaker', 'sent to the library', file); onChange();
+  return enqueuePending() > 0;
+}
 function retry(p) { const inbox = readJSON(inboxPath(), []); const e = inbox.find((x) => x.path === p); if (!e) return false; e.status = 'needs_review'; e.force = true; delete e.error; delete e.note; writeJSON(inboxPath(), inbox); return enqueuePending() > 0; }
 function status() { return { running, current, queued: queue.map((q) => q.title || path.basename(q.path)), modelReady: ROOT ? modelReady() : false }; }
 
-module.exports = { init, enqueuePending, retry, remake, status, ensureModel, modelReady, _t: { cleanTitle, slug, safeName, chooseTheme, processEntry, writeTexts, srt, lrc } };
+module.exports = { init, enqueuePending, importGenerated, retry, remake, status, ensureModel, modelReady, _t: { cleanTitle, slug, safeName, chooseTheme, processEntry, writeTexts, srt, lrc } };

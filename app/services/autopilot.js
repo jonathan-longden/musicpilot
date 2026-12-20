@@ -78,6 +78,7 @@ function copyFor(r, kind) {
 // ---------- rights & eligibility ----------
 function rights(r, s) {
   if (r.user.rightsConfirmed) return { ok: true, why: 'You confirmed the rights for this song' };
+  if (r.meta.generated) return { ok: false, why: 'Made on your PC by MusicPilot (ACE-Step, MIT licence, commercial use allowed by the model card). Tick "I confirm I hold commercial rights" once you are happy to release it.' };
   const created = r.meta.suno_created;
   if (!created) return { ok: false, why: 'No Suno creation date in the file: confirm the rights yourself' };
   if (!s.proStart) return { ok: false, why: 'Set the date your Suno Pro plan started (AUTOPILOT settings)' };

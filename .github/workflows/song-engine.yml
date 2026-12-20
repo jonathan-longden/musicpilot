@@ -44,3 +44,24 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Song engine: update pinned download manifest (ACE-Step $ACE_COMMIT)"
           git pull --rebase origin ${{ github.ref_name }} && git push origin HEAD:${{ github.ref_name }}
+
+  generate-linux:
+    # quick check of the whole engine on Linux (CPU build of the same PyTorch version): install, two takes, Song Doctor
+    if: github.event_name == 'push' || inputs.job == 'generate' || inputs.job == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && df -h / && free -g && nproc
+      - name: Unit tests (tiers, downloads)
+        run: node --test test/songmaker.test.js
+      - name: Install the engine with the app's own installer, make two short takes on the CPU, run the Song Doctor
+        run: MP_ENGINE_ROOT=$RUNNER_TEMP/engine MP_TEST_SUMMARY=$RUNNER_TEMP/out node test/songmaker-engine.e2e.js
+      - if: always()
+        run: cat $RUNNER_TEMP/out/engine-summary.json >> $GITHUB_STEP_SUMMARY || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: engine-test-linux, path: '${{ runner.temp }}/out', if-no-files-found: ignore }
