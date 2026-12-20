@@ -15,7 +15,7 @@ on:
     paths: ['app/engine/**', 'app/services/songmaker/**', 'app/test/songmaker*.js', '.github/workflows/song-engine.yml']
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   ACE_COMMIT: 2e59c9d00d62c86ddb3d3b779203a20663f001f7
@@ -36,3 +36,11 @@ jobs:
           python app/engine/tools/make_manifest.py --ace-commit $ACE_COMMIT --platform linux --out manifest-linux.json | tee -a $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with: { name: engine-manifest, path: 'manifest-*.json' }
+      - name: Save the manifests on the branch (small JSON files; nothing large is ever committed)
+        run: |
+          mv manifest-win.json app/engine/manifest-win.json; mv manifest-linux.json app/engine/manifest-linux.json
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/engine/manifest-*.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Song engine: update pinned download manifest (ACE-Step $ACE_COMMIT)"
+          git pull --rebase origin ${{ github.ref_name }} && git push origin HEAD:${{ github.ref_name }}
