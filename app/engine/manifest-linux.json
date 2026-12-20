@@ -370,12 +370,12 @@
    "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"
   },
   {
-   "name": "soundfile-0.13.1-py2.py3-none-any.whl",
+   "name": "soundfile-0.13.1-py2.py3-none-manylinux_2_28_x86_64.whl",
    "package": "soundfile",
    "version": "0.13.1",
-   "url": "https://files.pythonhosted.org/packages/64/28/e2a36573ccbcf3d57c00626a21fe51989380636e821b341d36ccca0c1c3a/soundfile-0.13.1-py2.py3-none-any.whl",
-   "size": 25751,
-   "sha256": "a23c717560da2cf4c7b5ae1142514e0fd82d6bbd9dfc93a50423447142f2c445"
+   "url": "https://files.pythonhosted.org/packages/57/5e/70bdd9579b35003a489fc850b5047beeda26328053ebadc1fb60f320f7db/soundfile-0.13.1-py2.py3-none-manylinux_2_28_x86_64.whl",
+   "size": 1313646,
+   "sha256": "03267c4e493315294834a0870f31dbb3b28a95561b80b134f0bd3cf2d5f0e618"
   },
   {
    "name": "sympy-1.14.0-py3-none-any.whl",
@@ -872,7 +872,7 @@
  },
  "totals": {
   "python": 28534998,
-  "wheels": 343611093,
+  "wheels": 344898988,
   "acestep": 9148828,
   "models": {
    "vae": 337431813,
