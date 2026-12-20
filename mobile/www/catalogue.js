@@ -21,7 +21,7 @@ function home(){
   $('#home').innerHTML=`
   <a class="hero" href="#song-${esc(top.id)}"><img src="${M(top.id+'.jpg')}" alt=""><div><small>Top pick · lead single</small><h2>${esc(top.title)}</h2><span class="tier t-r">${top.score}/100 · ${esc(top.tier)}</span></div></a>
   <div class="chips" role="group" aria-label="Filter">${[['all','All'],['ready','Ready'],['fix','Needs fixes'],['not','Not ready'],['lyr','New lyrics'],['video','With videos']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${l}</button>`).join('')}</div>
-  ${list.map(s=>`<a class="row" href="#song-${esc(s.id)}"><span class="n">${s.rank}</span><img src="${M(s.id+'.jpg')}" alt="" loading="lazy"><span><b>${esc(s.title)}</b><span class="tier ${tierCls(s.tier)}">${esc(s.tier)}</span>${s.rewrite?'<span class="badge">New lyrics</span>':''}</span><span class="sc">${s.score}</span></a>`).join('')}
+  ${list.map(s=>`<a class="row" href="#song-${esc(s.id)}"><span class="n">${s.rank}</span><img src="${M(s.id+'.jpg')}" alt="" loading="lazy"><span><b>${esc(s.title)}</b><span class="tier ${tierCls(s.tier)}">${esc(s.tier)}</span>${s.rewrite?'<span class="badge">New lyrics</span>':''}${s.generated?'<span class="badge">Made with MusicPilot</span>':''}</span><span class="sc">${s.score??'new'}</span></a>`).join('')}
   <p class="note">Scores: 45 points measured from the audio + 55 points songwriting and market review. Full videos and release files are in Music › MusicPilot on your PC. To update this list, load a new catalogue file in To do.</p>`;
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;home()});
 }
@@ -51,7 +51,7 @@ function song(id){
   sh.innerHTML=`<div class="bar"><button class="back" id="back" aria-label="Back">←</button><b>#${s.rank} of ${D.songs.length}</b></div>
   <div class="s-in">
   <img class="cover" src="${M(s.id+'.jpg')}" alt="Cover art for ${esc(s.title)}">
-  <div class="titlebox"><div><span class="tier ${tierCls(s.tier)}">${esc(s.tier)}</span><h2>${esc(s.title)}</h2></div><div class="big">${s.score}<small>/100</small></div></div>
+  <div class="titlebox"><div><span class="tier ${tierCls(s.tier)}">${esc(s.tier)}</span><h2>${esc(s.title)}</h2>${s.generated?`<span class="badge" style="margin:0">Made with MusicPilot (${esc(s.generated.engine||'ACE-Step')}${s.generated.take?', take '+s.generated.take:''})</span>`:''}</div><div class="big">${s.score??'new'}<small>${s.score==null?'':'/100'}</small></div></div>
   <p class="verdict">${esc(s.verdict)}</p>
   <div class="player"><div class="pctl"><button class="pbtn" id="pb" aria-label="Play">▶</button><div class="seek" id="sk"><i><b id="sf"></b></i></div><span class="tm" id="tt">0:00 / ${fmt(s.duration)}</span></div>
     <div class="lyr"><div class="cur" id="lc">${s.lines.length?'Press play: lyrics follow the vocal':''}</div><div class="nx" id="ln"></div>

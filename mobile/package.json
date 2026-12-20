@@ -1,6 +1,6 @@
 {
   "name": "musicpilot-mobile",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "MusicPilot for Android: one-click Fix for songs, on the phone itself",
   "scripts": {

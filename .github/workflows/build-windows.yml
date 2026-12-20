@@ -3,11 +3,13 @@
 # - builds the NSIS installer (ffmpeg.exe is downloaded here, never committed)
 # - opens the packaged app once with a test library and saves screenshots
 # - uploads the installer as a build artifact and to a DRAFT release (drafts are private to the repo owner)
+# - song-test-windows: opens the packaged app on a Windows PC with no graphics card, lets "Make a song" download and set up
+#   its engine exactly as on a real PC, makes a short song on the processor and follows it through the library import
 name: Build Windows app
 
 on:
   push:
-    branches: [overnight-one-click-fix, app-source]
+    branches: [overnight-one-click-fix, app-source, make-a-song]
     paths: ['app/**', '.github/workflows/build-windows.yml']
   workflow_dispatch:
 
@@ -24,8 +26,8 @@ jobs:
         with: { node-version: 22 }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Syntax check
-        run: for f in main.js preload.js worker-preload.js services/*.js ui/app.js ui/autopilot.js ui/doctor.js ui/loudness.js ui/renderer.js ui/worker.js; do node --check "$f"; done
-      - name: Song Doctor tests
+        run: for f in main.js preload.js worker-preload.js services/*.js services/songmaker/*.js ui/app.js ui/autopilot.js ui/doctor.js ui/loudness.js ui/renderer.js ui/worker.js ui/songmaker.js; do node --check "$f"; done; python3 -m py_compile engine/runner.py
+      - name: Song Doctor + song maker tests
         run: MP_TEST_SUMMARY=$RUNNER_TEMP/summary npm test
       - run: cat $RUNNER_TEMP/summary/doctor-results.txt >> $GITHUB_STEP_SUMMARY
         if: always()
@@ -84,7 +86,8 @@ jobs:
           '{"lines":[]}' | Out-File -Encoding utf8NoBOM "$lib\data\lyrics\test-song.json"
           '{"energy_1s":[-20,-18,-16,-18,-20]}' | Out-File -Encoding utf8NoBOM "$lib\data\analysis\test-song.json"
           $env:MP_LIBRARY = $lib; $env:MP_USERDATA = "$env:RUNNER_TEMP\ud"; $env:MP_SHOT = $shots
-          $env:MP_STEPS = 'dashboard,fix,library,reports,lyrics,studio,social,release,autopilot,accounts,processing'
+          $env:MP_STEPS = 'dashboard,song,fix,library,reports,lyrics,studio,social,release,autopilot,accounts,processing'
+          $env:MP_FAKE_GPU = 'NVIDIA GeForce GTX 1660 Ti,6144,7.5'
           $p = Start-Process -FilePath "dist\win-unpacked\MusicPilot AI.exe" -PassThru
           if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Host 'app did not quit in time' }
           Get-ChildItem $shots | Format-Table Name, Length
@@ -99,8 +102,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: MusicPilot-AI-installer, path: 'app/dist/*.exe', if-no-files-found: error }
 
+      - name: Keep the unpacked app for the song test
+        uses: actions/upload-artifact@v4
+        with: { name: win-unpacked, path: 'app/dist/win-unpacked', if-no-files-found: error, retention-days: 3 }
+
       - name: Put the installer on a draft release (private until you publish it)
-        if: github.event_name == 'workflow_dispatch' || github.ref_name == 'overnight-one-click-fix'
+        if: github.event_name == 'workflow_dispatch' || github.ref_name == 'overnight-one-click-fix' || github.ref_name == 'make-a-song'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           $ver = (Get-Content package.json | ConvertFrom-Json).version
@@ -108,8 +115,42 @@ jobs:
           $exe = Get-ChildItem dist\*.exe | Select-Object -First 1
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag $exe.FullName --repo $env:GITHUB_REPOSITORY --draft --prerelease --target $env:GITHUB_SHA --title "MusicPilot AI $ver (test build: one-click Fix)" --notes "Test build from the overnight-one-click-fix branch. Download the .exe below and run it. Not published: only you can see this draft."
+            $what = if ($env:GITHUB_REF_NAME -eq 'make-a-song') { 'Make a song' } else { 'one-click Fix' }
+            gh release create $tag $exe.FullName --repo $env:GITHUB_REPOSITORY --draft --prerelease --target $env:GITHUB_SHA --title "MusicPilot AI $ver (test build: $what)" --notes "Test build from the $env:GITHUB_REF_NAME branch. Download the .exe below and run it. Not published: only you can see this draft."
           } else {
             gh release upload $tag $exe.FullName --repo $env:GITHUB_REPOSITORY --clobber
           }
           $global:LASTEXITCODE = 0
+
+  song-test-windows:
+    # The packaged app on a Windows PC with no graphics card: first-use download and set-up of the song engine, one short
+    # take on the processor, then the normal library import (analysis, lyric timing, Song Doctor, artwork, videos).
+    runs-on: windows-latest
+    needs: build-windows
+    timeout-minutes: 150
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: win-unpacked, path: app }
+      - name: Make a song in the packaged app (CPU)
+        run: |
+          Get-PSDrive -PSProvider FileSystem | Format-Table Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}
+          $lib = "C:\mptest\lib"; $out = "C:\mptest\out"
+          New-Item -ItemType Directory -Force "$lib\data\meta","$lib\data\lyrics","$lib\data\analysis","$lib\data\user","$lib\Songs",$out | Out-Null
+          '[]' | Out-File -Encoding utf8NoBOM "$lib\data\report.json"
+          $env:MP_LIBRARY = $lib; $env:MP_USERDATA = "C:\mptest\userdata"; $env:MP_SONGTEST = $out; $env:MP_TAKE_SECONDS = '15'
+          $p = Start-Process -FilePath "app\MusicPilot AI.exe" -PassThru
+          if (-not $p.WaitForExit(8400000)) { $p.Kill(); Write-Host 'app did not finish in time' }
+          Get-Content "$out\songtest.jsonl"
+          Get-ChildItem -Recurse "$lib\Made with MusicPilot","$lib\Songs" -ErrorAction SilentlyContinue | Format-Table FullName, Length
+          $lines = Get-Content "$out\songtest.jsonl" | ForEach-Object { $_ | ConvertFrom-Json }
+          $take = $lines | Where-Object { $_.take } | Select-Object -First 1
+          if (-not $take -or $take.take.type -ne 'take') { Write-Host '::error::No song was made'; exit 1 }
+          $libRow = $lines | Where-Object { $_.library } | Select-Object -First 1
+          if (-not $libRow.library) { Write-Host '::error::The take did not reach the library'; exit 1 }
+          if (-not $libRow.library.doctor) { Write-Host '::warning::No Song Doctor result for the take' }
+          Write-Host "Library song: $($libRow.library.title) files: $($libRow.library.files -join ', ')"
+          Copy-Item "$lib\Made with MusicPilot" "$out\made" -Recurse -ErrorAction SilentlyContinue
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: song-test-windows, path: 'C:\mptest\out', if-no-files-found: ignore }

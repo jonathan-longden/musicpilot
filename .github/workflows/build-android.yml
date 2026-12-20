@@ -5,7 +5,7 @@ name: Build Android app
 
 on:
   push:
-    branches: [overnight-one-click-fix]
+    branches: [overnight-one-click-fix, make-a-song]
     paths: ['mobile/**', 'app/services/doctor-core.js', '.github/workflows/build-android.yml']
   workflow_dispatch:
 
@@ -15,6 +15,8 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
+    env:
+      VER: ${{ github.ref_name == 'overnight-one-click-fix' && '1.3.0' || '1.4.0' }}
     defaults: { run: { working-directory: mobile } }
     steps:
       - uses: actions/checkout@v4
@@ -47,18 +49,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/MusicPilot-1.3.0.apk"
-          ls -la "$RUNNER_TEMP/MusicPilot-1.3.0.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/MusicPilot-${{ env.VER }}.apk"
+          ls -la "$RUNNER_TEMP/MusicPilot-${{ env.VER }}.apk"
       - name: Upload APK
         uses: actions/upload-artifact@v4
-        with: { name: MusicPilot-Android, path: '${{ runner.temp }}/MusicPilot-1.3.0.apk', if-no-files-found: error }
+        with: { name: MusicPilot-Android, path: '${{ runner.temp }}/MusicPilot-${{ env.VER }}.apk', if-no-files-found: error }
       - name: Put the APK on the draft test release (private until you publish it)
-        if: github.ref_name == 'overnight-one-click-fix'
+        if: github.ref_name == 'overnight-one-click-fix' || github.ref_name == 'make-a-song'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          tag=v1.3.0-test
+          tag=v${VER}-test
           if gh release view $tag --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload $tag "$RUNNER_TEMP/MusicPilot-1.3.0.apk" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload $tag "$RUNNER_TEMP/MusicPilot-${{ env.VER }}.apk" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create $tag "$RUNNER_TEMP/MusicPilot-1.3.0.apk" --repo "$GITHUB_REPOSITORY" --draft --prerelease --target "$GITHUB_SHA" --title "MusicPilot AI 1.3.0 (test build)" --notes "Test build. Windows installer (.exe) and Android app (.apk). Not published: only you can see this draft."
+            gh release create $tag "$RUNNER_TEMP/MusicPilot-${{ env.VER }}.apk" --repo "$GITHUB_REPOSITORY" --draft --prerelease --target "$GITHUB_SHA" --title "MusicPilot AI ${VER} (test build)" --notes "Test build. Windows installer (.exe) and Android app (.apk). Not published: only you can see this draft."
           fi
