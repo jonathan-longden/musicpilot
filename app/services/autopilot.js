@@ -6,7 +6,7 @@ const youtube = require('./youtube');
 const tiktok = require('./tiktok');
 const media = require('./media');
 
-let ROOT = null, notify = () => { }, onChange = () => { }, onNewSongs = () => { }, timer = null, busy = false;
+let ROOT = null, notify = () => { }, onChange = () => { }, onNewSongs = () => { }, timer = null, busy = false, skipFile = () => false;
 const DAY = 86400000;
 const AUDIO = ['.mp3', '.wav', '.flac', '.m4a', '.aac', '.ogg', '.opus', '.aiff', '.aif'];
 
@@ -231,7 +231,7 @@ async function scanNew(defaultRoots) {
       if (e.name.startsWith('.') || e.name === 'MusicPilot' || e.name === 'MusicPilot fixed') continue;
       const f = path.join(d, e.name);
       if (e.isDirectory()) walk(f, depth + 1);
-      else if (AUDIO.includes(path.extname(e.name).toLowerCase()) && !known.has(f.toLowerCase()) && !seen.has(f.toLowerCase())) { try { if (fs.statSync(f).size > 500 * 1024) found.push(f); } catch { } }
+      else if (AUDIO.includes(path.extname(e.name).toLowerCase()) && !known.has(f.toLowerCase()) && !seen.has(f.toLowerCase()) && !skipFile(f)) { try { if (fs.statSync(f).size > 500 * 1024) found.push(f); } catch { } }
     }
   };
   roots.forEach((r) => walk(r, 0));
@@ -262,7 +262,7 @@ async function scanNew(defaultRoots) {
 }
 
 function start(root, opts) {
-  ROOT = root; notify = opts.notify || notify; onChange = opts.onChange || onChange; onNewSongs = opts.onNewSongs || onNewSongs;
+  ROOT = root; notify = opts.notify || notify; onChange = opts.onChange || onChange; onNewSongs = opts.onNewSongs || onNewSongs; skipFile = opts.skipFile || skipFile;
   const watching = () => settings().enabled || settings().autoVideos !== false;
   setTimeout(() => { if (watching()) scanNew(opts.defaultRoots).catch(() => { }); }, 20000);
   clearInterval(timer); timer = setInterval(() => tick().catch(() => { }), 60000); setTimeout(() => tick().catch(() => { }), 5000);

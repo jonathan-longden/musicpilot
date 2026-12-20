@@ -49,6 +49,18 @@ Suno songs count as Suno songs for AUTOPILOT's rights check: released only if Su
 or the sidecar) is after your Pro start date, otherwise "confirm the rights yourself". Suno WAVs usually carry no
 creation date, so they wait for you to tick the box. Nothing is guessed.
 
+## Google sign-in → "Use Suno in my browser" (1.5.0, second build)
+Jonathan's first try showed Google's "Couldn't sign you in – this browser or app may not be secure". Google blocks sign-in
+inside any app's built-in browser on purpose, and MusicPilot does not try to trick it (no fake browser names, no
+borrowed cookies). So there are two honest routes:
+- on the Suno page, choose phone number, Apple, Microsoft or Discord (only if his Suno account already uses one);
+- **🌐 Use Suno in my browser**: opens suno.com/create in his normal browser (where Google works) and switches on a
+  Downloads watcher (`services/suno/downloads.js`). Songs that arrive in his Downloads folder **after** he switched it on
+  are copied (with a same-named .txt/.json, cover or video) into the Suno inbox and imported from there as
+  "downloaded from Suno in your browser". Nothing already in Downloads is touched; nothing in Downloads is moved or
+  changed; AUTOPILOT's own Downloads scan leaves those songs alone so they aren't imported twice. "Turn off" stops it.
+  While it is on, any new audio file in Downloads counts as a Suno song, so it's best switched off when not using Suno.
+
 ## Make a song (ACE-Step) is hidden, not deleted
 Accounts & Settings → App → **Show local song maker (experimental)** brings the "Make a song" page back. All of its code,
 the engine download and the CI test are unchanged.
@@ -65,5 +77,7 @@ the engine download and the CI test are unchanged.
   including lyric timing and videos, once each, inbox files unchanged.
 
 ## Not tested (needs Jonathan)
+Signing in with phone/Apple/Microsoft/Discord inside the app, and the real browser-download route on his PC.
+
 The Suno page with the real suno.com, signing in (Google/Apple/Discord pop-ups) and downloading from Suno itself: CI
 can't sign in to Suno. If Google says the browser isn't secure, sign in with email or another option on Suno's page.

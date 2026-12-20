@@ -13,6 +13,7 @@ const { spawnSync } = require('child_process');
 const media = require('../services/media');
 const { createCatcher, cleanFileName, classifyUrl, plainUserAgent, kindOf } = require('../services/suno/catcher');
 const { createInboxWatcher, fromText, fromJson } = require('../services/suno/inbox');
+const { createDownloadsCatcher } = require('../services/suno/downloads');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mp-suno-'));
 const ff = (...args) => { const r = spawnSync(media.ffmpegPath(), ['-hide_banner', '-nostdin', '-v', 'error', '-y', ...args]); if (r.status !== 0) throw new Error(String(r.stderr)); };
@@ -160,6 +161,28 @@ test('catcher + watcher together: a download is not picked up while it is still 
   fs.rmSync(item.savePath); await item.finish('completed', 2);
   t += 1000; await w.scan(); t += 7000; await w.scan();
   assert.equal(got.length, 1); assert.equal(fs.statSync(got[0].file).size, 3000);
+});
+
+test('Suno in the browser: only songs downloaded after switching on are copied from Downloads to the inbox, once, originals untouched', async () => {
+  const dl = freshDir('Downloads'); const inbox = path.join(freshDir('bm'), 'Suno inbox');
+  const old = path.join(dl, 'Old Song.mp3'); fs.writeFileSync(old, Buffer.alloc(4000));
+  const past = new Date(Date.now() - 3600e3); fs.utimesSync(old, past, past);
+  await new Promise((r) => setTimeout(r, 2600)); const since = new Date().toISOString(); await new Promise((r) => setTimeout(r, 50));
+  let t = Date.now(); const copied = [];
+  const d = createDownloadsCatcher({ downloadsDir: dl, inboxDir: inbox, since, statePath: path.join(TMP, 'dl-state.json'), now: () => t, minBytes: 100, onCopied: (i) => copied.push(i) });
+  const fresh = path.join(dl, 'Neon_Rain_3f2a9c1e-1b2c-4d5e-8f90-1234567890ab.mp3'); fs.writeFileSync(fresh, Buffer.alloc(6000));
+  fs.writeFileSync(path.join(dl, 'Neon_Rain_3f2a9c1e-1b2c-4d5e-8f90-1234567890ab.txt'), 'City lights\nNeon rain');
+  fs.writeFileSync(path.join(dl, 'Big file.zip.crdownload'), Buffer.alloc(6000));
+  fs.writeFileSync(path.join(dl, 'invoice.pdf'), Buffer.alloc(6000));
+  const before = sha(fresh);
+  assert.ok(d.claims(fresh), 'AUTOPILOT leaves new Downloads songs to this'); assert.ok(!d.claims(old));
+  for (let i = 0; i < 4; i++) { t += 5000; await d.scan(); }
+  assert.equal(copied.length, 1); assert.equal(copied[0].name, 'Neon Rain.mp3');
+  assert.deepEqual(fs.readdirSync(inbox).sort(), ['Neon Rain.mp3', 'Neon Rain.txt']);
+  assert.equal(fs.readFileSync(path.join(inbox, 'Neon Rain.txt'), 'utf8'), 'City lights\nNeon rain');
+  assert.equal(sha(fresh), before); assert.ok(fs.existsSync(old) && fs.existsSync(fresh), 'nothing in Downloads moved or changed');
+  for (let i = 0; i < 3; i++) { t += 5000; await d.scan(); }
+  assert.equal(copied.length, 1, 'copied once');
 });
 
 test('end to end: a test WAV dropped in the Suno inbox is measured and fixed by the Song Doctor, original untouched', { timeout: 300000 }, async () => {

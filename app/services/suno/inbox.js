@@ -61,7 +61,7 @@ function readSidecars(audioFile, siblings) {
 }
 
 // ---------- watcher ----------
-function createInboxWatcher({ dir, statePath, onSong, isPending = () => false, stableMs = 4000, pollMs = 2000, groupGraceMs = 6000, minBytes = 1024, now = () => Date.now(), log = () => { } }) {
+function createInboxWatcher({ dir, statePath, onSong, isPending = () => false, accept = () => true, stableMs = 4000, pollMs = 2000, groupGraceMs = 6000, minBytes = 1024, now = () => Date.now(), log = () => { } }) {
   const seen = new Map();   // lower path -> { size, mtime, since, first }
   let state = { done: {} }; try { state = { done: {}, ...JSON.parse(fs.readFileSync(statePath, 'utf8')) }; } catch { }
   const save = () => { try { fs.mkdirSync(path.dirname(statePath), { recursive: true }); fs.writeFileSync(statePath + '.tmp', JSON.stringify(state, null, 1)); fs.renameSync(statePath + '.tmp', statePath); } catch (e) { log('suno', 'inbox state not saved', e.message); } };
@@ -79,13 +79,14 @@ function createInboxWatcher({ dir, statePath, onSong, isPending = () => false, s
       for (const f of audio) {
         const lk = f.toLowerCase(); if (state.done[lk]) continue;
         let st; try { st = fs.statSync(f); } catch { seen.delete(lk); continue; }
+        if (!accept(f, st)) { seen.delete(lk); continue; }
         const prev = seen.get(lk);
         if (!prev || prev.size !== st.size || prev.mtime !== st.mtimeMs) seen.set(lk, { size: st.size, mtime: st.mtimeMs, since: t, first: prev ? prev.first : t });
       }
       for (const lk of [...seen.keys()]) if (!audio.some((f) => f.toLowerCase() === lk)) seen.delete(lk);
       const ready = (f) => { const s = seen.get(f.toLowerCase()); return s && s.size >= minBytes && t - s.since >= stableMs && !isPending(f) && canOpen(f); };
       const groups = new Map();
-      for (const f of audio) { if (state.done[f.toLowerCase()]) continue; const k = keyOf(f); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
+      for (const f of audio) { if (state.done[f.toLowerCase()] || !seen.has(f.toLowerCase())) continue; const k = keyOf(f); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
       for (const [, members] of groups) {
         if (!members.every(ready)) continue;
         const first = Math.max(...members.map((f) => seen.get(f.toLowerCase()).first));

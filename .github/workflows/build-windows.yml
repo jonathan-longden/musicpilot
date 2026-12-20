@@ -173,7 +173,7 @@ jobs:
           New-Item -ItemType Directory -Force "$lib\data\meta","$lib\data\lyrics","$lib\data\analysis","$lib\data\user","$lib\Songs",$out,$inbox | Out-Null
           '[]' | Out-File -Encoding utf8NoBOM "$lib\data\report.json"
           & "app\resources\ffmpeg.exe" -v error -y -f lavfi -i "aevalsrc='(0.25*sin(2*PI*220*t)+0.15*sin(2*PI*277*t))*(0.55+0.45*abs(sin(2*PI*1*t)))|(0.25*sin(2*PI*221*t)+0.12*sin(2*PI*440*t))*(0.55+0.45*abs(sin(2*PI*1*t)))':s=44100:d=25" -af "volume=-12dB,adelay=2500|2500" -c:a pcm_s16le C:\sunotest\test.wav
-          $env:MP_LIBRARY = $lib; $env:MP_USERDATA = "C:\sunotest\userdata"; $env:MP_SUNO_INBOX = $inbox; $env:MP_SUNOTEST = $out; $env:MP_SUNOTEST_WAV = 'C:\sunotest\test.wav'
+          $env:MP_LIBRARY = $lib; $env:MP_USERDATA = "C:\sunotest\userdata"; $env:MP_SUNO_INBOX = $inbox; $env:MP_SUNOTEST = $out; $env:MP_SUNOTEST_WAV = 'C:\sunotest\test.wav'; $env:MP_DOWNLOADS = 'C:\sunotest\Downloads'
           $p = Start-Process -FilePath "app\MusicPilot AI.exe" -PassThru
           if (-not $p.WaitForExit(3000000)) { $p.Kill(); Write-Host 'app did not finish in time' }
           Get-Content "$out\sunotest.jsonl"
@@ -184,8 +184,8 @@ jobs:
           $res = $lines | Where-Object { $_.library } | Select-Object -First 1
           if (-not $res) { Write-Host '::error::No result'; exit 1 }
           $rows = @($res.library)
-          if ($rows.Count -ne 2) { Write-Host "::error::Expected 2 Suno songs in the library, got $($rows.Count)"; exit 1 }
-          if (@($res.inbox).Count -ne 2) { Write-Host '::error::A song was imported more than once (or not at all)'; exit 1 }
+          if ($rows.Count -ne 3) { Write-Host "::error::Expected 3 Suno songs in the library, got $($rows.Count)"; exit 1 }
+          if (@($res.inbox).Count -ne 3) { Write-Host '::error::A song was imported more than once (or not at all)'; exit 1 }
           foreach ($r in $rows) {
             if (-not $r.doctor -or -not $r.doctor.ok) { Write-Host "::error::Song Doctor did not fix $($r.title)"; exit 1 }
             if ($r.artist -ne 'wilbous') { Write-Host "::error::Artist for $($r.title) is $($r.artist)"; exit 1 }
@@ -194,6 +194,10 @@ jobs:
           }
           $drop = $rows | Where-Object { $_.title -eq 'Inbox Drop Test' }
           if (-not $drop -or $drop.lyrics_source -ne 'artist' -or -not ($drop.lyrics -contains 'Driving down a dusty road tonight')) { Write-Host '::error::The lyrics .txt next to the song was not used'; exit 1 }
+          $br = $rows | Where-Object { $_.title -eq 'Browser Song' }
+          if (-not $br -or $br.suno.source -ne 'suno-browser' -or -not ($br.lyrics -contains 'One more song from the browser')) { Write-Host '::error::The song downloaded in the browser was not copied in from Downloads with its lyrics'; exit 1 }
+          if ($rows | Where-Object { $_.title -like 'Old Download*' }) { Write-Host '::error::An older file in Downloads was imported'; exit 1 }
+          if (-not (Test-Path 'C:\sunotest\Downloads\Browser_Song.wav') -or -not (Test-Path 'C:\sunotest\Downloads\Old Download.wav')) { Write-Host '::error::A file in Downloads was moved or deleted'; exit 1 }
           foreach ($k in 'caught','drop') { $o = $res.originals.$k; if (-not $o.before -or $o.before -ne $o.after) { Write-Host "::error::Inbox file ($k) changed or missing"; exit 1 } }
           if (-not (Test-Path "$inbox\CI Suno Song.wav") -or -not (Test-Path "$inbox\Inbox Drop Test.wav")) { Write-Host '::error::An inbox file was moved or deleted'; exit 1 }
           Write-Host 'Suno download + inbox test passed'
