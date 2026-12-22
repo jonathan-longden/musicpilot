@@ -219,6 +219,7 @@ ipcMain.handle('ap:overview', () => autopilot.overview());
 ipcMain.handle('ap:settings', (_e, patch) => { const s = autopilot.saveSettings(patch); if ('startWithWindows' in patch && app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!patch.startWithWindows, args: ['--hidden'] }); return s; });
 ipcMain.handle('ap:plan', () => autopilot.buildPlan());
 ipcMain.handle('ap:tick', safe(async () => { await autopilot.tick(); return {}; }));
+ipcMain.handle('ap:post', safe(async (id) => autopilot.postNow(id)));
 ipcMain.handle('ap:item', (_e, id, patch) => autopilot.updateItem(id, patch));
 ipcMain.handle('ap:remove', (_e, songId) => autopilot.removeSong(songId));
 ipcMain.handle('ap:scan', safe(async () => ({ inbox: await autopilot.scanNew([app.getPath('music'), app.getPath('downloads')]) })));

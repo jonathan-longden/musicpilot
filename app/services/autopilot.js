@@ -23,6 +23,7 @@ const DEFAULTS = {
   proStart: '',                 // date your Suno Pro subscription began
   cadenceWeeks: 3, leadDays: 28, releaseWeekday: 5, postHour: 18,
   watchFolders: [], startWithWindows: true,
+  postAsap: true,               // approved songs upload straight away; the calendar is then only for Spotify release dates
   autoVideos: true,             // make videos + release pack for each new song as soon as it is found (nothing is posted)
   autoLyrics: true,             // time lyrics with the free on-device speech model (downloaded once, ~250 MB)
   autoFix: true,                // run the one-click song fix on each new song (fixed WAV + MP3 copies; the original is never changed)
@@ -30,6 +31,12 @@ const DEFAULTS = {
 const settings = () => ({ ...DEFAULTS, ...readJSON(p('settings.json'), {}), channels: { ...DEFAULTS.channels, ...(readJSON(p('settings.json'), {}).channels || {}) } });
 const plan = () => readJSON(p('plan.json'), []);
 const savePlan = (pl) => { writeJSON(p('plan.json'), pl); onChange(); };
+// Save one item into the plan as it is on disk now. Uploads take minutes, and you may approve or skip other songs meanwhile.
+function saveItem(it) {
+  const pl = plan(); const i = pl.findIndex((x) => x.id === it.id);
+  if (i >= 0) pl[i] = it; else if (it.result) pl.push(it);   // removed from the plan mid-upload: keep the record of what went up
+  savePlan(pl);
+}
 
 function log(songId, kind, event, detail = '') {
   fs.mkdirSync(p(), { recursive: true });
@@ -68,8 +75,8 @@ function copyFor(r, kind) {
   const tags = [section(s, 'HASHTAGS'), ...(r.user?.extraTags || [])].filter(Boolean).join(' ');
   const caption = (section(s, 'CAPTION OPTIONS').split('\n')[kind.endsWith('15') ? 1 : 0] || '').replace(/^\s*\d+\.\s*/, '').trim();
   return {
-    title: kind === 'yt_full' ? section(yt, 'TITLE') : `${r.title} 🎵 ${caption.split(/[.!?]/)[0].slice(0, 60)} #Shorts`.slice(0, 100),
-    description: kind === 'yt_full' ? section(yt, 'DESCRIPTION') : `${caption}\n\nFull lyric video on the channel.\n${tags} #Shorts`,
+    title: kind === 'yt_full' ? (section(yt, 'TITLE') || `${r.meta?.artist || 'wilbous'} – ${r.title} (Official Lyric Video)`) : `${r.title} 🎵 ${caption.split(/[.!?]/)[0].slice(0, 60)} #Shorts`.slice(0, 100),
+    description: kind === 'yt_full' ? section(yt, 'DESCRIPTION').replace(/\n*\(Lyrics transcribed automatically:[^)]*\)/g, '').trim() : `${caption}\n\nFull lyric video on the channel.\n${tags} #Shorts`,
     tags: section(yt, 'TAGS').split(',').map((x) => x.trim()).filter(Boolean),
     caption: `${caption} ${tags}`.trim(),
   };
@@ -114,7 +121,7 @@ function monthSlot(earliest, month, beforeDay, weekday) {
 
 function buildPlan() {
   const s = settings(); const lib = library(); let pl = plan();
-  const planned = new Set(pl.map((i) => i.songId));
+  const planned = new Set(pl.filter((i) => i.kind === 'release_day').map((i) => i.songId));   // a song already posted straight away can still get a Spotify release date
   const releases = pl.filter((i) => i.kind === 'release_day' && !(lib.find((r) => r.id === i.songId)?.user?.releaseMonth)).map((i) => new Date(i.due).getTime());
   let last = releases.length ? Math.max(...releases) : 0;
   const added = [];
@@ -122,10 +129,10 @@ function buildPlan() {
     const mk = (kind, due, extra = {}) => ({ id: `${r.id}:${kind}`, songId: r.id, title: r.title, kind, due, status: 'scheduled', attempts: 0, ...extra });
     const items = [mk('release_day', at(D, 0))];
     if (s.channels.routenote) items.push(mk('routenote', new Date().toISOString(), { status: 'needs_you', note: `Submit to RouteNote by ${at(D, 0, -21).slice(0, 10)} (3 weeks before release)` }));
-    if (s.channels.ytShorts) { items.push(mk('yt_short_15', at(D, s.postHour, -14))); items.push(mk('yt_short_30', at(D, s.postHour, -7))); }
-    if (s.channels.tiktok) { items.push(mk('tiktok_15', at(D, s.postHour, -14))); items.push(mk('tiktok_30', at(D, s.postHour, -7))); items.push(mk('tiktok_30b', at(D, s.postHour, 0))); }
-    if (s.channels.ytFull) items.push(mk('yt_full', at(D, 9)));
-    pl.push(...items); added.push(r.title); planned.add(r.id); log(r.id, 'plan', 'scheduled', `Release ${D.toDateString()}`);
+    if (!s.postAsap && s.channels.ytShorts) { items.push(mk('yt_short_15', at(D, s.postHour, -14))); items.push(mk('yt_short_30', at(D, s.postHour, -7))); }
+    if (!s.postAsap && s.channels.tiktok) { items.push(mk('tiktok_15', at(D, s.postHour, -14))); items.push(mk('tiktok_30', at(D, s.postHour, -7))); items.push(mk('tiktok_30b', at(D, s.postHour, 0))); }
+    if (!s.postAsap && s.channels.ytFull) items.push(mk('yt_full', at(D, 9)));
+    const have = new Set(pl.map((i) => i.id)); pl.push(...items.filter((i) => !have.has(i.id))); added.push(r.title); planned.add(r.id); log(r.id, 'plan', 'scheduled', `Release ${D.toDateString()}`);
   };
   for (const r of lib.sort((a, b) => a.rank - b.rank)) {
     if (planned.has(r.id)) continue;
@@ -144,27 +151,83 @@ function buildPlan() {
   return added;
 }
 
+// ---------- approve once, post straight away ----------
+const POST_KINDS = { yt_full: ['ytFull', 'full'], yt_short_15: ['ytShorts', 'v15'], yt_short_30: ['ytShorts', 'v30'], tiktok_15: ['tiktok', 'v15'], tiktok_30: ['tiktok', 'v30'] };
+// What can still be posted for a song: never anything that has already gone up or is already on its way.
+function postable(r, s = settings(), pl = plan()) {
+  const f = files(r);
+  if (!has(f.full) || !has(f.v30) || !has(f.v15)) return null;
+  const todo = Object.keys(POST_KINDS).filter((k) => {
+    if (!s.channels[POST_KINDS[k][0]] || !(k.startsWith('yt_') ? youtube.isConnected() : tiktok.isConnected())) return false;
+    const i = pl.find((x) => x.id === `${r.id}:${k}`);
+    if (!i) return true;
+    if (i.result) return false;
+    return ['failed', 'skipped'].includes(i.status) || (!i.asap && ['scheduled', 'retry', 'waiting'].includes(i.status));
+  });
+  return todo.length ? todo : null;
+}
+function postNow(songId) {
+  const s = settings(); if (!s.enabled) throw new Error('Switch AUTOPILOT on first');
+  const r = library().find((x) => x.id === songId); if (!r) throw new Error('Song not found');
+  const pl = plan(); const kinds = postable(r, s, pl);
+  if (!kinds) throw new Error('Nothing left to post for this song. Check its videos are made and your accounts are connected.');
+  const now = new Date().toISOString();
+  const uf = path.join(ROOT, 'data', 'user', songId + '.json'); writeJSON(uf, { ...readJSON(uf, {}), postApproved: now });
+  for (const kind of kinds) {
+    const item = { id: `${songId}:${kind}`, songId, title: r.title, kind, due: now, status: 'scheduled', attempts: 0, asap: true };
+    const i = pl.findIndex((x) => x.id === item.id); if (i >= 0) pl[i] = item; else pl.push(item);
+  }
+  pl.sort((a, b) => a.due.localeCompare(b.due)); savePlan(pl);
+  log(songId, 'post', 'approved by you', `Posting now: ${kinds.join(', ')}`);
+  tick().catch(() => { });   // if an upload is already running, this song is picked up straight after it
+  return { queued: kinds };
+}
+
 // ---------- execution ----------
+// YouTube locks API uploads from unaudited Google projects as private for good: Publish does not free them, they must be
+// uploaded again on youtube.com. So without the audit MusicPilot hands over the file and text instead of making dead copies.
+const MISSING = 'Video file missing: use "Re-make videos" in Video Studio';
+let CHECK_MS = 20000;
+function byHand(it, file, c, why) { it.status = 'needs_you'; it.manual = { file, title: c.title, description: c.description }; it.note = why; }
+function locked(it, r) {
+  const f = files(r);
+  module.exports.saveSettings({ ytAudited: false });
+  byHand(it, it.kind === 'yt_full' ? f.full : it.kind === 'yt_short_15' ? f.v15 : f.v30, copyFor(r, it.kind), 'YouTube locked this upload as private because your Google project has not passed its audit. Automatic YouTube uploads are now paused. Delete the locked copy in Studio and upload this one on youtube.com.');
+  notify(`${it.title}: YouTube locked the video`, 'Your Google project needs its audit first. Open AUTOPILOT to see what to do.');
+  log(r.id, it.kind, 'locked by YouTube', 'Google project not audited: automatic YouTube uploads paused');
+}
 const BACKOFF = [5, 30, 120, 360, 720];   // minutes
 async function runItem(it, s) {
   const r = library().find((x) => x.id === it.songId); if (!r) throw new Error('Song no longer in library');
-  const e = eligibility(r, s); if (!e.ok) { it.status = 'waiting'; it.error = e.why.join('; '); return; }
+  if (it.asap) {   // you approved this one yourself, so only that approval is checked
+    if (!r.user.postApproved) { it.status = 'waiting'; it.error = 'Not approved yet'; return; }
+  } else { const e = eligibility(r, s); if (!e.ok) { it.status = 'waiting'; it.error = e.why.join('; '); return; } }
   const f = files(r), c = copyFor(r, it.kind);
   if (it.kind.startsWith('yt_')) {
-    if (!youtube.isConnected()) { it.status = 'waiting'; it.error = 'Connect YouTube in Accounts'; return; }
     const file = it.kind === 'yt_full' ? f.full : it.kind === 'yt_short_15' ? f.v15 : f.v30;
-    const publishAt = s.ytAudited ? it.due : null;
-    const v = await youtube.upload({ file, title: c.title, description: c.description, tags: c.tags, privacy: s.ytAudited ? 'public' : 'private', publishAt, madeForKids: r.id === 'wiggle' && r.user.madeForKids }, (x) => { it.progress = x; onChange(); });
-    it.result = { videoId: v.id, url: `https://youtu.be/${v.id}`, studio: `https://studio.youtube.com/video/${v.id}/edit` };
+    if (!has(file)) { it.status = 'waiting'; it.error = MISSING; return; }
+    if (!s.ytAudited) return byHand(it, file, c, 'Ready to upload on youtube.com. MusicPilot can do this part itself once Google has audited your project.');
+    if (!youtube.isConnected()) { it.status = 'waiting'; it.error = 'Connect YouTube in Accounts'; return; }
+    const publishAt = new Date(it.due).getTime() > Date.now() + 10 * 60000 ? it.due : null;   // only a future time can be scheduled
+    const v = await youtube.upload({ file, title: c.title, description: c.description, tags: c.tags, privacy: 'public', publishAt, madeForKids: r.id === 'wiggle' && r.user.madeForKids }, (x) => { it.progress = x; if (Date.now() - (it.shown || 0) > 5000) { it.shown = Date.now(); saveItem(it); } });
+    it.result = { videoId: v.id, url: `https://youtu.be/${v.id}`, studio: `https://studio.youtube.com/video/${v.id}/edit` }; it.publishAt = publishAt;
+    saveItem(it);   // remember it is up before anything else, so it can never be uploaded twice
     if (it.kind === 'yt_full') {
       if (has(f.thumb)) await youtube.setThumbnail(v.id, f.thumb).catch((er) => log(r.id, it.kind, 'thumbnail skipped', er.message));
       if (has(f.srt)) await youtube.uploadCaptions(v.id, f.srt).catch((er) => log(r.id, it.kind, 'captions skipped', er.message));
     }
-    it.status = s.ytAudited ? 'done' : 'needs_you';
-    it.note = s.ytAudited ? `Scheduled on YouTube for ${new Date(it.due).toLocaleString('en-GB')}` : 'Uploaded as private (YouTube locks uploads from unaudited apps). Open YouTube Studio and press Publish.';
+    it.status = 'checking'; it.lastPoll = Date.now();   // stays 'checking' until YouTube itself says the video is public
+    it.note = publishAt ? `Scheduled on YouTube for ${new Date(publishAt).toLocaleString('en-GB')}` : 'Uploaded to YouTube: checking it is public';
+    if (!publishAt) {   // look now, before the next video goes up
+      await new Promise((ok) => setTimeout(ok, CHECK_MS));
+      const st = await youtube.status(v.id).catch(() => null);
+      if (st && st.exists && st.privacy === 'private') locked(it, r);
+      else if (st && st.privacy === 'public') it.note = 'Live on YouTube';
+    }
   } else if (it.kind.startsWith('tiktok_')) {
     if (!tiktok.isConnected()) { it.status = 'waiting'; it.error = 'Connect TikTok in Accounts'; return; }
     const file = it.kind === 'tiktok_15' ? f.v15 : f.v30;
+    if (!has(file)) { it.status = 'waiting'; it.error = MISSING; return; }
     const direct = s.tiktokMode === 'direct' && tiktok.canDirectPost();
     const res = direct ? await tiktok.directPost(file, { caption: c.caption, privacy: 'PUBLIC_TO_EVERYONE', aigc: true }) : await tiktok.inboxUpload(file);
     it.result = res; it.status = 'checking';
@@ -184,39 +247,65 @@ async function pollStatus(it) {
     if (it.kind.startsWith('yt_') && it.result?.videoId) {
       const st = await youtube.status(it.result.videoId); it.remote = st;
       if (st.upload === 'rejected' || st.upload === 'failed') { it.status = 'failed'; it.error = st.rejection || st.failure; }
-      else if (st.privacy === 'public') { it.status = 'done'; it.note = 'Live on YouTube'; }
+      else if (st.privacy === 'public') { it.status = 'done'; it.note = 'Live on YouTube'; delete it.manual; }
+      else if (it.status === 'checking' && st.exists && st.privacy === 'private' && !(it.publishAt && new Date(it.publishAt).getTime() + 15 * 60000 > Date.now())) {
+        const r = library().find((x) => x.id === it.songId); if (r) locked(it, r);
+      }
     }
   } catch (e) { /* status checks retry on the next cycle */ }
 }
 
+// Errors where trying again in five minutes is pointless. These don't use up the retries.
+function holdFor(e) {
+  const t = `${e.reason || ''} ${e.message || ''}`;
+  if (/invalid_grant|expired or revoked|refresh.?token.*(invalid|expired)/i.test(t)) return { mins: 15, msg: 'The login has expired: open Accounts and press Reconnect. It then carries on by itself.' };
+  if (/quotaExceeded|exceeded your.*quota|uploadLimitExceeded|exceeded the number of videos/i.test(t)) return { mins: 360, msg: "YouTube's daily upload limit is reached. It carries on by itself when the limit resets." };
+  if (/spam_risk_too_many/i.test(t)) return { mins: 360, msg: 'TikTok says too many clips are waiting. Post or delete some drafts in the TikTok app; it then carries on by itself.' };
+  return null;
+}
 async function tick() {
   if (busy || !ROOT) return; busy = true;
   try {
-    const s = settings(); if (!s.enabled) return;
-    const pl = plan(); const now = Date.now();
-    for (const it of pl) {
-      if (['checking', 'needs_you'].includes(it.status) && it.result && (!it.lastPoll || now - it.lastPoll > 30 * 60000)) { it.lastPoll = now; await pollStatus(it); }
+    const tried = new Set();
+    while (true) {   // the plan is re-read each time, so songs approved or skipped during an upload are respected
+      const s = settings(); if (!s.enabled) return;
+      const it = plan().find((x) => !tried.has(x.id)); if (!it) break;
+      tried.add(it.id); const now = Date.now();
+      if (['checking', 'needs_you'].includes(it.status) && it.result) {
+        if (it.lastPoll && now - it.lastPoll <= 30 * 60000) continue;
+        it.lastPoll = now; await pollStatus(it);
+        const cur = plan().find((x) => x.id === it.id); if (cur && ['checking', 'needs_you'].includes(cur.status)) saveItem(it);   // not if you marked it done meanwhile
+        continue;
+      }
       if (!['scheduled', 'retry', 'waiting'].includes(it.status)) continue;
       // with audited YouTube we upload a day ahead and let YouTube publish on time, even if this PC is off
       const lead = it.kind.startsWith('yt_') && s.ytAudited ? DAY : 0;
       if (new Date(it.due).getTime() - lead > now) continue;
       if (it.nextTry && it.nextTry > now) continue;
-      if (it.kind === 'release_day') { it.status = 'done'; log(it.songId, it.kind, 'release day'); continue; }
-      it.status = 'running'; it.attempts++; savePlan(pl);
+      if (it.kind === 'release_day') { it.status = 'done'; log(it.songId, it.kind, 'release day'); saveItem(it); continue; }
+      const before = it.error; delete it.error; it.status = 'running'; it.attempts++; saveItem(it);
       try {
         await runItem(it, s);
-        log(it.songId, it.kind, it.status === 'waiting' ? 'waiting' : 'completed', it.note || it.error || '');
-        if (it.status === 'needs_you') notify(`${it.title}: action needed`, it.note);
-        else if (it.status !== 'waiting') notify(`${it.title}`, it.note || 'Done');
+        if (it.status !== 'waiting' || it.error !== before) log(it.songId, it.kind, it.status === 'waiting' ? 'waiting' : 'completed', it.note || it.error || '');
+        if (it.status === 'needs_you' && !it.result) notify(`${it.title}: action needed`, it.note);
+        else if (!['waiting', 'needs_you'].includes(it.status)) notify(`${it.title}`, it.note || 'Done');
       } catch (e) {
-        it.error = e.message;
-        if (it.attempts >= BACKOFF.length) { it.status = 'failed'; notify(`${it.title}: upload failed`, e.message); log(it.songId, it.kind, 'failed', e.message); }
+        const hold = holdFor(e); it.error = hold ? hold.msg : e.message;
+        if (hold) {
+          it.status = 'waiting'; it.attempts--; it.nextTry = now + hold.mins * 60000;
+          if (before !== hold.msg) { notify(`${it.title}: upload paused`, hold.msg); log(it.songId, it.kind, 'paused', hold.msg); }
+        } else if (it.attempts >= BACKOFF.length) { it.status = 'failed'; notify(`${it.title}: upload failed`, e.message); log(it.songId, it.kind, 'failed', e.message); }
         else { it.status = 'retry'; it.nextTry = now + BACKOFF[it.attempts - 1] * 60000; log(it.songId, it.kind, 'retry scheduled', e.message); }
       }
-      savePlan(pl);
+      saveItem(it);
     }
-    savePlan(pl);
   } finally { busy = false; }
+}
+// MusicPilot was closed in the middle of an upload: check on it if it got there, otherwise send it again.
+function recoverInterrupted() {
+  const pl = plan(); let n = 0;
+  for (const it of pl) if (it.status === 'running') { it.status = it.result ? 'checking' : 'retry'; it.nextTry = 0; it.lastPoll = 0; n++; }
+  if (n) savePlan(pl);
 }
 
 // ---------- watcher for new songs ----------
@@ -263,6 +352,7 @@ async function scanNew(defaultRoots) {
 
 function start(root, opts) {
   ROOT = root; notify = opts.notify || notify; onChange = opts.onChange || onChange; onNewSongs = opts.onNewSongs || onNewSongs; skipFile = opts.skipFile || skipFile;
+  recoverInterrupted();
   const watching = () => settings().enabled || settings().autoVideos !== false;
   setTimeout(() => { if (watching()) scanNew(opts.defaultRoots).catch(() => { }); }, 20000);
   clearInterval(timer); timer = setInterval(() => tick().catch(() => { }), 60000); setTimeout(() => tick().catch(() => { }), 5000);
@@ -333,13 +423,13 @@ module.exports = {
   log, settings,
   fixesFor, applyFixes,
   testUpload,
-  start, tick, buildPlan, scanNew, history, eligibility: (id) => { const r = library().find((x) => x.id === id); return r ? eligibility(r) : null; },
+  start, tick, buildPlan, postNow, scanNew, history, eligibility: (id) => { const r = library().find((x) => x.id === id); return r ? eligibility(r) : null; },
   overview() {
-    const s = settings(); const lib = library();
-    return { settings: s, plan: plan(), history: history(), newSongs: readJSON(p('new-songs.json'), []), songs: lib.map((r) => ({ id: r.id, title: r.title, rank: r.rank, score: r.score, tier: r.tier, suno_created: r.meta.suno_created || null, eligibility: eligibility(r, s) })) };
+    const s = settings(); const lib = library(); const pl = plan();
+    return { settings: s, plan: pl, history: history(), newSongs: readJSON(p('new-songs.json'), []), songs: lib.map((r) => ({ id: r.id, title: r.title, rank: r.rank, score: r.score, tier: r.tier, suno_created: r.meta.suno_created || null, eligibility: eligibility(r, s), toPost: postable(r, s, pl) })) };
   },
   saveSettings(patch) { const s = { ...settings(), ...patch }; writeJSON(p('settings.json'), s); log('-', 'settings', 'changed', Object.keys(patch).join(', ')); return s; },
   updateItem(id, patch) { const pl = plan(); const it = pl.find((x) => x.id === id); if (!it) return; Object.assign(it, patch); log(it.songId, it.kind, 'updated', JSON.stringify(patch)); savePlan(pl); },
   removeSong(songId) { savePlan(plan().filter((x) => x.songId !== songId || ['done'].includes(x.status))); log(songId, 'plan', 'removed'); },
-  _test: { copyFor, rights, eligibility, files, library, nextSlot, settings, setRoot: (r) => ROOT = r },
+  _test: { copyFor, rights, eligibility, files, library, nextSlot, recoverInterrupted, plan, checkDelay: (ms) => { CHECK_MS = ms; }, settings, setRoot: (r) => ROOT = r },
 };

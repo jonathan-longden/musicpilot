@@ -296,7 +296,7 @@ async function processEntry(entry) {
   setEntry(entry, { status: 'done', step: 'Done', progress: 1, done: new Date().toISOString(), lyricsSource: doc.source, note: lyrNote || undefined });
   onChange('library');
   log(id, 'auto', 'videos made', folderName);
-  notify('New song ready', entry.noVideos ? `${title}: checked, fixed, artwork and release pack made. Nothing has been posted.` : `${title}: lyric video, two Shorts, artwork and release pack made. Nothing has been posted.`);
+  notify('New song ready', entry.noVideos ? `${title}: checked, fixed, artwork and release pack made. Nothing has been posted.` : `${title}: lyric video, two Shorts, artwork and release pack made. To upload them, open AUTOPILOT and press "Approve & post now".`);
 }
 
 // Re-make the three videos (and caption files) for a song already in the library, e.g. after fixing its lyrics.

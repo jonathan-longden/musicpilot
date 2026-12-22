@@ -9,7 +9,7 @@ name: Build Windows app
 
 on:
   push:
-    branches: [overnight-one-click-fix, app-source, make-a-song, suno-page]
+    branches: [overnight-one-click-fix, app-source, make-a-song, suno-page, post-straight-away]
     paths: ['app/**', '.github/workflows/build-windows.yml']
   workflow_dispatch:
 
@@ -107,7 +107,7 @@ jobs:
         with: { name: win-unpacked, path: 'app/dist/win-unpacked', if-no-files-found: error, retention-days: 3 }
 
       - name: Put the installer on a draft release (private until you publish it)
-        if: github.event_name == 'workflow_dispatch' || github.ref_name == 'overnight-one-click-fix' || github.ref_name == 'make-a-song' || github.ref_name == 'suno-page'
+        if: github.event_name == 'workflow_dispatch' || github.ref_name == 'overnight-one-click-fix' || github.ref_name == 'make-a-song' || github.ref_name == 'suno-page' || github.ref_name == 'post-straight-away'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           $ver = (Get-Content package.json | ConvertFrom-Json).version
@@ -115,7 +115,7 @@ jobs:
           $exe = Get-ChildItem dist\*.exe | Select-Object -First 1
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -ne 0) {
-            $what = if ($env:GITHUB_REF_NAME -eq 'suno-page') { 'Suno inside MusicPilot' } elseif ($env:GITHUB_REF_NAME -eq 'make-a-song') { 'Make a song' } else { 'one-click Fix' }
+            $what = if ($env:GITHUB_REF_NAME -eq 'post-straight-away') { 'approve and post straight away' } elseif ($env:GITHUB_REF_NAME -eq 'suno-page') { 'Suno inside MusicPilot' } elseif ($env:GITHUB_REF_NAME -eq 'make-a-song') { 'Make a song' } else { 'one-click Fix' }
             gh release create $tag $exe.FullName --repo $env:GITHUB_REPOSITORY --draft --prerelease --target $env:GITHUB_SHA --title "MusicPilot AI $ver (test build: $what)" --notes "Test build from the $env:GITHUB_REF_NAME branch. Download the .exe below and run it. Not published: only you can see this draft."
           } else {
             gh release upload $tag $exe.FullName --repo $env:GITHUB_REPOSITORY --clobber
